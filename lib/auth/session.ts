@@ -41,6 +41,10 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
  */
 export const getSessionToken = cache(async (): Promise<string | null> => {
   const supabase = await getSupabaseServer();
+  // getUser() validates and refreshes the JWT against the Supabase API.
+  // Without this call, getSession() can return a stale or empty access_token
+  // when the session needs refresh.
+  await supabase.auth.getUser();
   const {
     data: { session },
   } = await supabase.auth.getSession();

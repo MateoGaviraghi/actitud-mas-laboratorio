@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react';
+import { AlertTriangle, Users } from 'lucide-react';
 import Link from 'next/link';
 
 import { EmptyState } from '@/components/layout/empty-state';
@@ -22,20 +22,39 @@ function formatDate(d: string | Date): string {
 
 const SEX_LABEL: Record<string, string> = { F: 'F', M: 'M', X: 'X' };
 
+type PatientRow = {
+  id: number;
+  dni: string;
+  firstName: string;
+  lastName: string;
+  sex: 'F' | 'M' | 'X' | null;
+  birthDate: string;
+  email: string | null;
+};
+
+async function loadPatients(
+  query: string,
+): Promise<{ ok: true; data: PatientRow[] } | { ok: false; error: string }> {
+  try {
+    const trpc = await getServerTrpc();
+    // biome-ignore lint/suspicious/noExplicitAny: vanilla client typing pending
+    const data = (await (trpc as any).patients.search.query({
+      query,
+      limit: 50,
+    })) as PatientRow[];
+    return { ok: true, data };
+  } catch (err) {
+    const e = err as { message?: string; data?: { code?: string; httpStatus?: number } };
+    const msg = e.message ?? 'Error desconocido';
+    const code = e.data?.code ?? '';
+    return { ok: false, error: `${code ? `[${code}] ` : ''}${msg}` };
+  }
+}
+
 export default async function PatientsPage({ searchParams }: Props) {
   const { q } = await searchParams;
   const query = q?.trim() ?? '';
-  const trpc = await getServerTrpc();
-  // biome-ignore lint/suspicious/noExplicitAny: vanilla client, AppRouter type pending
-  const patients = (await (trpc as any).patients.search.query({ query, limit: 50 })) as Array<{
-    id: number;
-    dni: string;
-    firstName: string;
-    lastName: string;
-    sex: 'F' | 'M' | 'X' | null;
-    birthDate: string;
-    email: string | null;
-  }>;
+  const result = await loadPatients(query);
 
   return (
     <>
@@ -53,7 +72,22 @@ export default async function PatientsPage({ searchParams }: Props) {
         <PatientSearchBar defaultValue={query} />
       </div>
 
-      {patients.length === 0 ? (
+      {!result.ok ? (
+        <section className="rounded-lg border border-[var(--color-danger)]/15 bg-[var(--color-danger-soft)] p-5">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 text-[var(--color-danger)]" />
+            <div>
+              <h3 className="font-medium text-[var(--color-danger)] text-sm">
+                Error al cargar pacientes
+              </h3>
+              <p className="mt-1 font-mono text-[var(--color-danger)] text-xs">{result.error}</p>
+              <p className="mt-2 text-[var(--color-fg-muted)] text-xs">
+                Posibles causas: token de sesión inválido, back no disponible, CORS mal configurado.
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : result.data.length === 0 ? (
         <section className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-xs)]">
           <EmptyState
             icon={Users}
@@ -78,7 +112,7 @@ export default async function PatientsPage({ searchParams }: Props) {
               </tr>
             </thead>
             <tbody>
-              {patients.map((p) => (
+              {result.data.map((p) => (
                 <tr
                   key={p.id}
                   className="border-[var(--color-border)] border-b transition-colors last:border-0 hover:bg-[var(--color-bg-subtle)]"
