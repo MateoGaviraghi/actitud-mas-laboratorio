@@ -1,6 +1,7 @@
 import { ClipboardList } from 'lucide-react';
 import Link from 'next/link';
 
+import { DownloadPdfButton } from '@/components/domain/download-pdf-button';
 import { MoneyDisplay } from '@/components/domain/money-display';
 import { StatusPill } from '@/components/domain/status-pill';
 import { EmptyState } from '@/components/layout/empty-state';
@@ -111,6 +112,7 @@ export default async function OrdersPage({ searchParams }: Props) {
                 <th className="px-5 py-2.5 text-left font-medium">Fecha</th>
                 <th className="px-5 py-2.5 text-right font-medium">$ Particular</th>
                 <th className="px-5 py-2.5 text-left font-medium">Estado</th>
+                <th className="px-5 py-2.5 text-right font-medium">PDF</th>
               </tr>
             </thead>
             <tbody>
@@ -139,6 +141,9 @@ export default async function OrdersPage({ searchParams }: Props) {
                   </td>
                   <td className="px-5 py-3">
                     <StatusPill status={o.status} />
+                  </td>
+                  <td className="px-5 py-3 text-right">
+                    {o.status === 'emitida' ? <DownloadPdfButton orderId={o.id} /> : null}
                   </td>
                 </tr>
               ))}
