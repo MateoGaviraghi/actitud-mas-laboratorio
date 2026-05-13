@@ -1,32 +1,15 @@
 'use client';
 
 import { QueryClientProvider } from '@tanstack/react-query';
-import { httpBatchLink } from '@trpc/client';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 
-import { getSupabase } from '@/lib/supabase-browser';
-import { getApiUrl, queryClient, trpc } from '@/lib/trpc';
+import { queryClient } from '@/lib/trpc';
 
+/**
+ * Phase 0: just wraps QueryClientProvider. tRPC calls are made imperatively
+ * via getTrpc() in callbacks (not via hooks). Phase 1 brings back the
+ * trpc.Provider with the real AppRouter type from lab-back.
+ */
 export function TrpcProvider({ children }: { children: ReactNode }) {
-  const [client] = useState(() =>
-    trpc.createClient({
-      links: [
-        httpBatchLink({
-          url: `${getApiUrl()}/trpc`,
-          async headers() {
-            const supabase = getSupabase();
-            const { data } = await supabase.auth.getSession();
-            const token = data.session?.access_token;
-            return token ? { Authorization: `Bearer ${token}` } : {};
-          },
-        }),
-      ],
-    }),
-  );
-
-  return (
-    <trpc.Provider client={client} queryClient={queryClient}>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    </trpc.Provider>
-  );
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }

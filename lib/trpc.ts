@@ -1,19 +1,34 @@
 import { QueryClient } from '@tanstack/react-query';
-import { createTRPCReact } from '@trpc/react-query';
-import { initTRPC } from '@trpc/server';
+import { createTRPCClient, httpBatchLink } from '@trpc/client';
 
-// AppRouter type lives in lab-back. For Phase 0 we use a router stub with a
-// single dummy procedure so the tRPC React client compiles. The runtime
-// still points at the real lab-back instance. Phase 1 wires up a proper type
-// pipeline (file:../lab-back dev dep or generated .d.ts artifact).
-// See lab-back/docs/10-MEMORY.md.
-const stubTrpc = initTRPC.create();
-const stubRouter = stubTrpc.router({
-  __stub: stubTrpc.procedure.query(() => null),
-});
-export type AppRouter = typeof stubRouter;
+// Phase 0: vanilla tRPC client (no react-query integration). Calls look
+// like `trpc.patients.search.query({...})`. Phase 1 swaps this for
+// createTRPCReact with the real AppRouter type imported from lab-back.
+// See lab-back/docs/10-MEMORY.md for the type pipeline plan.
 
-export const trpc = createTRPCReact<AppRouter>();
+export function getApiUrl(): string {
+  return process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+}
+
+let cached: ReturnType<typeof buildClient> | undefined;
+
+function buildClient(token: string | null) {
+  return createTRPCClient({
+    links: [
+      httpBatchLink({
+        url: `${getApiUrl()}/trpc`,
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }),
+    ],
+  });
+}
+
+export function getTrpc(token: string | null = null) {
+  if (cached && token === null) return cached;
+  const c = buildClient(token);
+  if (token === null) cached = c;
+  return c;
+}
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,7 +38,3 @@ export const queryClient = new QueryClient({
     },
   },
 });
-
-export function getApiUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
-}
