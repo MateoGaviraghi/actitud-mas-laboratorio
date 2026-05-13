@@ -5,12 +5,7 @@ import { z } from 'zod';
 import { idSchema, orderCreateSchema, orderStatusSchema } from '@lab/shared/validators';
 
 import { getInsurerById } from '@/db/queries/insurers';
-import {
-  createDraftOrder,
-  getOrderById,
-  getOrderLines,
-  listOrders,
-} from '@/db/queries/orders';
+import { createDraftOrder, getOrderById, getOrderLines, listOrders } from '@/db/queries/orders';
 import { order } from '@/db/schema/order';
 import { canTransition } from '@/domain/status';
 import { protectedProcedure, requireAction, router } from '@/trpc/init';

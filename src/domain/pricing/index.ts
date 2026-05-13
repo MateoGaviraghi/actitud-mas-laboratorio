@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js';
 
-import { addMoney, type MoneyString, multiplyMoney, sumMoney, toMoneyString, ZERO } from '../money';
+import { type MoneyString, ZERO, addMoney, multiplyMoney, sumMoney, toMoneyString } from '../money';
 
 export const SPECIAL_ACT_CODES = {
   ACTO_BIOQUIMICO: '660001',

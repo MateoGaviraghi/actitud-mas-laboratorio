@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { calculateOrderPricing, SPECIAL_ACT_CODES } from './index';
+import { SPECIAL_ACT_CODES, calculateOrderPricing } from './index';
 
 import type { PricingInput } from './index';
 

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
 
-import { calculateOrderPricing, type PriceablePractice } from '@/domain/pricing';
+import { type PriceablePractice, calculateOrderPricing } from '@/domain/pricing';
 
 import type { Db } from '../client';
 import { insurer } from '../schema/insurer';
