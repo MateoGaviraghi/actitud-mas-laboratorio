@@ -7,11 +7,9 @@ import { getPracticesByIds, searchPractices } from '@/db/queries/practices';
 import { protectedProcedure, requireAction, router } from '@/trpc/init';
 
 export const practicesRouter = router({
-  search: protectedProcedure
-    .input(practiceSearchSchema.partial({ query: true }))
-    .query(async ({ ctx, input }) => {
-      return searchPractices(ctx.db, input.query ?? '', input.limit, input.section);
-    }),
+  search: protectedProcedure.input(practiceSearchSchema).query(async ({ ctx, input }) => {
+    return searchPractices(ctx.db, input.query ?? '', input.limit, input.section);
+  }),
 
   list: protectedProcedure
     .input(z.object({ limit: z.number().int().min(1).max(500).default(200) }).optional())

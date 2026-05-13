@@ -23,11 +23,9 @@ function birthDateFromInput(s: string): Date {
 }
 
 export const patientsRouter = router({
-  search: protectedProcedure
-    .input(patientSearchSchema.partial({ query: true }))
-    .query(async ({ ctx, input }) => {
-      return searchPatients(ctx.db, input.query ?? '', input.limit);
-    }),
+  search: protectedProcedure.input(patientSearchSchema).query(async ({ ctx, input }) => {
+    return searchPatients(ctx.db, input.query ?? '', input.limit);
+  }),
 
   list: protectedProcedure
     .input(z.object({ limit: z.number().int().min(1).max(200).default(50) }).optional())

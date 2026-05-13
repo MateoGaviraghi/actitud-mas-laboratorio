@@ -27,11 +27,9 @@ function ensureWrite(role: 'admin' | 'recepcion' | 'bioquimico') {
 }
 
 export const doctorsRouter = router({
-  search: protectedProcedure
-    .input(doctorSearchSchema.partial({ query: true }))
-    .query(async ({ ctx, input }) => {
-      return searchDoctors(ctx.db, input.query ?? '', input.limit);
-    }),
+  search: protectedProcedure.input(doctorSearchSchema).query(async ({ ctx, input }) => {
+    return searchDoctors(ctx.db, input.query ?? '', input.limit);
+  }),
 
   list: protectedProcedure
     .input(z.object({ limit: z.number().int().min(1).max(200).default(50) }).optional())
