@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import { TrpcProvider } from '@/components/providers/trpc-provider';
+import { Toaster } from '@/components/ui/toaster';
 
 import './globals.css';
 
@@ -15,6 +16,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="es-AR">
       <body>
         <TrpcProvider>{children}</TrpcProvider>
+        <Toaster />
       </body>
     </html>
   );
