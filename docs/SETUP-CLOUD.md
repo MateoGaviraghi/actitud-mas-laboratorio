@@ -88,11 +88,16 @@ cd lab-back
 DATABASE_URL=<staging-url> pnpm db:push
 ```
 
-- [ ] Staging project created
-- [ ] Production project created
-- [ ] Migration applied to staging
-- [ ] `.env` filled in lab-back
-- [ ] `.env.local` filled in lab-front
+- [x] Staging project created (`qlimattbevzbxgrcweba.supabase.co`, region sa-east-1)
+- [ ] Production project — deferred. Staging is in use; production created when
+      we get closer to Phase 4 (Productionization).
+- [x] Schema aligned with the existing DB (no migration run — adapted Drizzle
+      to match the 12 tables + doctor + bigint PKs that were already there
+      from a previous attempt). 142 rows of demo data preserved as seed.
+- [x] `.env` filled in lab-back (2026-05-13)
+- [x] `.env.local` filled in lab-front (2026-05-13)
+- [x] Runtime smoke test: lab-back queries Supabase via tRPC and returns
+      the seeded patient row (2026-05-13)
 
 ### 2.1 Create your first admin user
 
