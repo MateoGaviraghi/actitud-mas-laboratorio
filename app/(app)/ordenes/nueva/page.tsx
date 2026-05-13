@@ -2,10 +2,34 @@ import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 
 import { PageHeader } from '@/components/layout/page-header';
+import { getServerTrpc } from '@/lib/trpc-server';
+
+import { NewOrderForm } from './new-order-form';
 
 export const dynamic = 'force-dynamic';
 
-export default function NewOrderPage() {
+type Insurer = { id: number; code: string; name: string };
+
+export default async function NewOrderPage() {
+  const trpc = await getServerTrpc();
+  // biome-ignore lint/suspicious/noExplicitAny: vanilla client typing pending
+  const api = trpc as any;
+  const insurersRaw = (await api.insurers.list.query({ onlyActive: true })) as Array<{
+    id: number;
+    code: string;
+    name: string;
+  }>;
+  const insurers: Insurer[] = insurersRaw.map((i) => ({
+    id: i.id,
+    code: i.code,
+    name: i.name,
+  }));
+  const ubRows = (await api.insurers.listWithCurrentUb.query()) as Array<{
+    insurerCode: string;
+    currentValue: string | null;
+  }>;
+  const ubParticular = ubRows.find((r) => r.insurerCode === 'PARTICULAR')?.currentValue ?? '0.00';
+
   return (
     <>
       <PageHeader
@@ -19,20 +43,9 @@ export default function NewOrderPage() {
           </Link>
         }
         title="Nueva orden"
-        description="Crear orden manual. La grilla NBU completa llega en Phase 1.5."
+        description="Seleccioná paciente, obra social y prácticas. Los actos bioquímicos se inyectan al guardar."
       />
-
-      <section className="rounded-lg border border-[var(--color-warning)]/15 bg-[var(--color-warning-soft)] p-5 text-[var(--color-warning)] text-sm">
-        <p className="font-medium">Formulario en construcción</p>
-        <p className="mt-1 leading-relaxed">
-          El formulario de creación de orden con la grilla NBU está en Phase 1.5. Mientras tanto
-          podés navegar las órdenes existentes en{' '}
-          <Link href="/ordenes" className="underline hover:no-underline">
-            /ordenes
-          </Link>
-          .
-        </p>
-      </section>
+      <NewOrderForm insurers={insurers} ubParticular={ubParticular} />
     </>
   );
 }
