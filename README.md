@@ -1,55 +1,60 @@
-# Lab Bioquímico
+# lab-back
 
-Clinical laboratory management system. Monorepo (pnpm + Turborepo).
+Clinical laboratory management system — **backend** (API server). Companion repos:
 
-> Full project specification lives in [`docs/`](./docs). Start with [`CLAUDE.md`](./CLAUDE.md) for the high-level pointer.
+- [`lab-front`](../lab-front) — Next.js admin UI
+- [`lab-shared`](../lab-shared) — Zod schemas, TS types, constants
+
+> The full project spec lives in [`docs/`](./docs). Start with [`CLAUDE.md`](./CLAUDE.md).
 
 ## Stack
 
-Next.js 15 (App Router · RSC · Server Actions) · TypeScript strict · Tailwind v4 · shadcn/ui · Supabase (Postgres + Auth + Storage) · Drizzle ORM · @react-pdf/renderer · decimal.js · Biome · Vitest · Playwright.
+Hono (HTTP) · tRPC (RPC) · Drizzle ORM · Supabase (Postgres + Auth + Storage) · @react-pdf/renderer · decimal.js · Biome · Vitest.
 
 See [`docs/02-STACK.md`](./docs/02-STACK.md) for full rationale and ADRs.
-
-## Layout
-
-```
-apps/
-  web/                  Next.js admin (Phase 0–4)
-packages/
-  config/               env, feature flags, constants
-  validators/           Zod schemas (cross-surface)
-  domain/               pricing, money, status FSM, ref ranges
-  db/                   Drizzle schema, migrations, typed queries
-  auth/                 Supabase helpers, zact() wrapper, role policies
-  pdf/                  @react-pdf templates
-tooling/
-  tsconfig/             base / library / nextjs tsconfigs
-docs/                   spec
-```
-
-Dependency direction is one-way: `apps/* → packages/*`. Packages never import from apps.
 
 ## Prerequisites
 
 - Node ≥ 20.11.0
-- pnpm ≥ 9.0.0 (`corepack enable` if you don't have it)
+- pnpm ≥ 9.0.0 (`corepack enable`)
+- `lab-shared` cloned as a sibling directory (`../lab-shared`)
 
 ## Commands
 
 ```bash
-pnpm install                  # install all workspace deps
-pnpm dev                      # run all apps in dev mode
-pnpm dev --filter @lab/web    # run only the web app
-pnpm build                    # build everything (turbo cache)
-pnpm typecheck                # tsc --noEmit across the workspace
-pnpm check                    # biome lint + format check
-pnpm check:fix                # autofix what's autofixable
-pnpm test                     # vitest run across packages
+pnpm install            # install deps (resolves @lab/shared from ../lab-shared)
+pnpm dev                # tsx watch src/main.ts → http://localhost:4000
+pnpm build              # tsc → dist/
+pnpm start              # node dist/main.js
+pnpm typecheck
+pnpm lint
+pnpm test               # vitest
+pnpm db:generate        # drizzle-kit generate
+pnpm db:push            # apply schema to local DB
+pnpm db:studio          # drizzle studio
 ```
 
 ## Environment
 
-Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in the values. See [`docs/07-INFRASTRUCTURE.md`](./docs/07-INFRASTRUCTURE.md) for the full env contract.
+Copy `.env.example` to `.env` and fill in the values. See [`docs/07-INFRASTRUCTURE.md`](./docs/07-INFRASTRUCTURE.md) for the full env contract.
+
+## Layout
+
+```
+src/
+├── main.ts                Hono entrypoint
+├── trpc/
+│   ├── init.ts            tRPC server, protectedProcedure, requireAction
+│   └── context.ts         Context (db, session)
+├── routers/               tRPC procedures grouped by domain
+├── db/                    Drizzle schema, queries, admin client
+├── domain/                Pricing, money, status FSM, ref ranges
+├── pdf/                   @react-pdf templates
+├── auth/                  JWT verification, role policies
+└── config/                env, feature flags
+drizzle/migrations/        SQL migrations (generated)
+docs/                      Spec (00-OVERVIEW … 11-ROADMAP)
+```
 
 ## Phase
 

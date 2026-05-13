@@ -23,27 +23,27 @@ V1 total: **~9 weeks elapsed** (assumes the architect docs are stable and the ex
 
 ## Phase 0 — Foundation (Week 1)
 
-**Goal:** monorepo skeleton ready, design tokens defined, schema first cut applied, CI green.
+**Goal:** three repos scaffolded and green, schema first cut applied, CI green.
 
 ### Deliverables
-- GitHub repo with branch protection on `main`.
-- **Monorepo skeleton:** pnpm workspaces + Turborepo configured. `apps/web/` and `packages/{domain,db,auth,pdf,validators,config}` scaffolded with `package.json`, `tsconfig.json`, and an empty `src/index.ts` each. Dependency boundaries enforced via `eslint-plugin-boundaries` (or equivalent) in CI. `@lab/*` workspace aliases resolving across `tsc`, Biome, and Next.js.
-- **Spec docs moved to `docs/`.** All numbered files (`00-OVERVIEW.md` … `11-ROADMAP.md`) live under `docs/`; root `CLAUDE.md` updated to point there.
-- Next.js 15 + TypeScript strict + Tailwind v4 + Biome configured inside `apps/web/`.
-- shadcn/ui installed in `apps/web/`; base primitives (`Button`, `Input`, `Dialog`, `Toast`, `DropdownMenu`) themed with project tokens.
-- Drizzle schema in `packages/db/` reflecting `04-DATA-MODEL.md` (first cut).
-- Supabase project provisioned; staging + production environments wired.
+- **Three GitHub repos** with branch protection on `main`: `lab-back`, `lab-front`, `lab-shared`.
+- **lab-shared:** Zod schemas (`patients`, `orders`, `practices`, `shared/primitives`), TS types, constants. `pnpm typecheck` and `pnpm lint` pass.
+- **lab-back:** Hono entrypoint (`src/main.ts`), tRPC server with `protectedProcedure` + `requireAction()`, Supabase JWT verification, Drizzle schema reflecting `04-DATA-MODEL.md` (first cut: `patient` + enums), domain layer (money, pricing, status FSM, ref-range flagger) covered by Vitest. `/healthz` endpoint. Dockerfile + fly.toml for Fly.io deploy.
+- **lab-front:** Next.js 15 + TypeScript strict + Tailwind v4 + Biome. tRPC React client provider wired to `${NEXT_PUBLIC_API_URL}/trpc`, Supabase browser client for auth, headers send `Authorization: Bearer <jwt>`. shadcn/ui base primitives (`Button`, `Input`, `Dialog`, `Toast`, `DropdownMenu`) themed with project tokens.
+- **Spec docs live in `lab-back/docs/`.** Canonical source.
+- Supabase project provisioned (staging + production).
 - RLS policies stubbed (read-allow, write-deny by default).
-- Auth flows wired in `apps/web/` (login, password reset, magic link), using `@lab/auth` helpers.
+- Auth flow wired in `lab-front` (login, password reset, magic link).
 - Sentry + Axiom + PostHog + Better Stack accounts and tokens.
-- Vercel project linked to `apps/web/`; first preview deploy live. Turborepo remote cache enabled.
-- CI pipeline (lint, typecheck, unit, e2e smoke, boundary check) passing. Per-package caching via Turborepo.
-- NBU catalog parser as a stand-alone script under `apps/web/scripts/` or a dedicated `packages/nbu-parser` (decide at scaffold time).
+- Fly.io app created for `lab-back`. Vercel project linked to `lab-front`. Both have a green first deploy.
+- CI pipeline in each repo (lint, typecheck, test, build) passing on push to `main`.
+- NBU catalog parser as a stand-alone script in `lab-back/scripts/` (run once, output JSON).
 
 ### Acceptance
-- A developer can clone, run `pnpm install && pnpm dev --filter @lab/web`, log in, and see an empty dashboard.
-- `pnpm test` and `pnpm typecheck` pass at the workspace root.
-- `pnpm lint` enforces the package-boundary rules and fails on a deliberate violation.
+- All three repos clone, `pnpm install`, `pnpm typecheck`, `pnpm lint`, and (where applicable) `pnpm test` and `pnpm build` pass.
+- `lab-back` boots on `localhost:4000`; `GET /healthz` returns `{ok: true}`.
+- `lab-front` boots on `localhost:3000` and renders the empty dashboard.
+- A logged-in user can call `patients.search` from `lab-front` and the back returns an empty list without crashing.
 
 ---
 

@@ -1,27 +1,11 @@
 {
   "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
-  "vcs": {
-    "enabled": true,
-    "clientKind": "git",
-    "useIgnoreFile": true
-  },
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
     "ignoreUnknown": true,
-    "ignore": [
-      "**/node_modules",
-      "**/.next",
-      "**/dist",
-      "**/.turbo",
-      "**/coverage",
-      "**/playwright-report",
-      "**/.vercel",
-      "**/drizzle/migrations",
-      "pnpm-lock.yaml"
-    ]
+    "ignore": ["**/node_modules", "**/dist", "**/coverage", "drizzle/migrations", "pnpm-lock.yaml"]
   },
-  "organizeImports": {
-    "enabled": true
-  },
+  "organizeImports": { "enabled": true },
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
@@ -44,8 +28,7 @@
       "recommended": true,
       "correctness": {
         "noUnusedImports": "error",
-        "noUnusedVariables": "error",
-        "useExhaustiveDependencies": "warn"
+        "noUnusedVariables": "error"
       },
       "suspicious": {
         "noExplicitAny": "error",
@@ -53,30 +36,14 @@
       },
       "style": {
         "useImportType": "error",
-        "useNodejsImportProtocol": "error",
-        "noNonNullAssertion": "warn"
-      },
-      "nursery": {
-        "useSortedClasses": {
-          "level": "warn",
-          "options": {
-            "attributes": ["className", "class"],
-            "functions": ["clsx", "cn", "cva", "tw"]
-          }
-        }
+        "useNodejsImportProtocol": "error"
       }
     }
   },
   "overrides": [
     {
-      "include": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noConsoleLog": "off"
-          }
-        }
-      }
+      "include": ["**/*.test.ts", "**/*.spec.ts"],
+      "linter": { "rules": { "suspicious": { "noConsoleLog": "off" } } }
     }
   ]
 }

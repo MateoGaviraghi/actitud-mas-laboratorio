@@ -111,15 +111,20 @@ Speed. See ADR-008.
 ### 2026-05-11 — @react-pdf/renderer over Puppeteer
 Avoids the headless browser cold-start penalty on Vercel. See ADR-006.
 
-### 2026-05-13 — Monorepo (pnpm workspaces + Turborepo), not split repos
-Owner asked whether to split into `lab-front` + `lab-back` repos because the project is moving from "backup" framing to "real product" framing and is expected to scale (patient portal + mobile in 6–12 months). Analyzed and rejected the split. Reasons:
+### 2026-05-13 — Reverted: monorepo attempted, then split into 3 repos at owner's request
+Owner originally asked to split into `lab-front` + `lab-back`. I recommended a monorepo as an intermediate option (one repo with `apps/*` + `packages/*`). Owner picked the monorepo from a menu after my recommendation pushed in that direction. After bootstrap completed (one commit, no remote) the owner clarified they really wanted the physical split — my framing had nudged the decision instead of presenting symmetric options. Reverted same day.
 
-- Spec depends on RSC + Server Actions; splitting forces tearing out that architecture and rebuilding it on top of REST/tRPC. Pure cost for no current benefit.
-- Volume (30 órdenes/día, 1–3 concurrent users) does not justify the operational overhead of two repos, two pipelines, two deploys, npm-published shared package.
-- Patient portal + mobile are real triggers, but they're served better by a monorepo with `apps/portal/`, `apps/api/`, `apps/mobile/` consuming shared `packages/*` directly — no network hop between them and the schema/domain code.
-- Future extraction (open-sourcing a package, separate team owning a piece) is cheap from a monorepo: each `packages/*` is already self-contained.
+Final architecture: **three repos**, sitting side by side on disk:
+- `lab-back/` — Hono + tRPC + Drizzle (this repo). Hosts the canonical `docs/` spec.
+- `lab-front/` — Next.js 15 admin UI.
+- `lab-shared/` — Zod schemas + TS types + constants. Imported by both via `file:../lab-shared`.
 
-Decision: pnpm workspaces + Turborepo, `@lab/*` aliases, `apps/web/` only in Phase 0, additional apps materialize as their phase ticks in. Documented in ADR-011 ([`02-STACK.md`](./02-STACK.md)) and layout in [`03-ARCHITECTURE.md`](./03-ARCHITECTURE.md). Phase 0 deliverable updated in [`11-ROADMAP.md`](./11-ROADMAP.md).
+The monorepo attempt is preserved in branch `monorepo-attempt-backup` for reference. Documented in ADR-011 + ADR-012 ([`02-STACK.md`](./02-STACK.md)). Layout in [`03-ARCHITECTURE.md`](./03-ARCHITECTURE.md). Phase 0 deliverables rewritten in [`11-ROADMAP.md`](./11-ROADMAP.md).
+
+**Lesson on architect framing:** when an owner asks for X and I think Y is better, the right move is to present X and Y as symmetric options with their tradeoffs, not to lead with my preference. The menu I tendered was effectively "do what I want (monorepo) / do what you asked (split repos, with extra cost framing) / let me explain". That biases the choice. Going forward: present alternatives as peers, then offer my recommendation explicitly *after* the user has seen the tradeoffs.
+
+### 2026-05-13 — Cross-repo type pipeline deferred to Phase 1
+`AppRouter` type lives in `lab-back/src/routers/index.ts`. In Phase 0 the front uses a permissive `AnyRouter` stub so the tRPC client compiles. End-to-end typesafety on procedure inputs/outputs is preserved via the shared Zod schemas in `@lab/shared/validators` — the schema is the contract. The fully-typed pipeline (one of: `file:../lab-back` dev dep, generated `.d.ts` artifact, GitHub Packages publish) lands in Phase 1 once the API surface stabilizes.
 
 ---
 
@@ -167,8 +172,9 @@ The image of the bioquímico's actual stamp/signature is in private storage. Nev
 - **Multi-currency.** Argentine pesos only. If lab opens a USD pricing tier later, add at that point.
 - **Soft delete on `result`.** Results are append-and-correct; we keep history in an audit_log entry and overwrite the row. Simpler.
 - **A separate `address` table.** Patient and lab addresses are flat columns; we don't have a geocoding requirement.
-- **A queue for PDF generation.** PDFs are small (< 50KB) and fast (< 2s). Inline Server Action is fine. Add a queue only when batch operations emerge in V2.
-- **Splitting into separate `lab-front` + `lab-back` repos in Phase 0.** Considered at owner's request on 2026-05-13. Rejected: it tears out RSC + Server Actions (the core of the current architecture), doubles operational cost, and provides zero benefit at current scale. The future surfaces that motivated the request (patient portal, mobile) are addressed by the monorepo with shared `packages/*`. See ADR-011.
+- **A queue for PDF generation.** PDFs are small (< 50KB) and fast (< 2s). Inline procedure call is fine. Add a queue only when batch operations emerge in V2.
+- **Monorepo (pnpm workspaces + Turborepo).** Attempted 2026-05-13, reverted same day. Final shape is three repos. See the decisions log.
+- **Server Actions / RSC architecture in `lab-front`.** Dropped when the project split. The front is a Next.js client that calls `lab-back` via tRPC; data fetching uses TanStack Query, not Server Components with direct DB access.
 
 ---
 

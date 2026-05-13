@@ -33,10 +33,11 @@
 | Feature flags | Vercel Edge Config | Included |
 | Quality | Biome (lint + format) | OSS |
 | Testing | Vitest (unit) + Playwright (e2e) | OSS |
-| Hosting | Vercel | Free → Pro USD 20/mo |
+| Hosting (front) | Vercel | Free → Pro USD 20/mo |
+| Hosting (back) | Fly.io (gru region, AR-friendly) | Free → ~USD 5/mo |
 | Repo / CI | GitHub + GitHub Actions | Free |
 | Monitoring | Better Stack | Free → Pro |
-| Workspace | pnpm workspaces + Turborepo | OSS |
+| Transport | Hono + tRPC | OSS |
 
 **Monthly infra cost projection year 1:** ~USD 0 (free tiers).
 **Monthly infra cost projection year 2:** ~USD 25–50 (Supabase Pro + Vercel Pro if scale demands).
@@ -207,51 +208,85 @@
 
 ---
 
-### ADR-011 — Monorepo (pnpm workspaces + Turborepo)
+### ADR-011 — Three repositories: lab-back, lab-front, lab-shared
 
-**Decision:** Single repo organized as a pnpm workspace, orchestrated by Turborepo. Code is split into `apps/*` (deployable surfaces) and `packages/*` (shared libraries). Package alias prefix is `@lab/*`.
+**Decision:** Split the project across three Git repositories at the same level on disk. `lab-back` (Hono + tRPC + Drizzle), `lab-front` (Next.js 15 admin UI), `lab-shared` (Zod schemas + TS types + constants). Both app repos consume `lab-shared` via a `file:../lab-shared` dependency during local dev. In CI, `lab-shared` is checked out into a sibling path; eventually we migrate to GitHub Packages.
 
 **Why:**
-- Patient portal (Phase 7) and mobile (post-V1) need to share `domain`, `db`, `auth`, `validators`, and `pdf` logic with the admin web app. Multi-repo would force npm publishing or git submodules; monorepo lets them be imported as TypeScript source directly.
-- Domain logic, schema, and validators live in `packages/`, so a future `apps/api/` (HTTP layer for mobile) or `apps/hl7-listener/` (Phase 6) is a folder add, not a refactor.
-- Single CI pipeline, single PR review, single dependency graph. Cross-cutting changes (schema → server action → UI) ship in one atomic commit.
-- Turborepo caches `build`, `lint`, `typecheck`, `test` per package — incremental CI as the repo grows.
-- The day a real split between repos is justified (e.g. open-sourcing a package, separate team ownership), each `packages/*` is already a self-contained unit and can be lifted out.
+- Owner explicitly requested separation of frontend and backend repos, with mobile (Phase 9) and patient portal (Phase 7) on the 6–12 month horizon.
+- Backend will host the HTTP layer that mobile and the portal consume — having it as a standalone service from day one removes a future migration.
+- `lab-shared` is the single source of truth for Zod schemas — same validation runs on both ends, no drift.
 
-**Layout:**
+**Layout on disk:**
 
 ```
-apps/
-  web/                  ← Next.js admin (Phase 0-4)
-  portal/               ← Patient portal (Phase 7)
-  api/                  ← HTTP API for mobile/external (post-V1, when needed)
-  afip-worker/          ← AFIP WSFE worker (Phase 5)
-  hl7-listener/         ← HL7 ingestion (Phase 6)
-packages/
-  domain/               ← Pricing, money, status FSM, ref ranges — pure TS
-  db/                   ← Drizzle schema + migrations + typed queries
-  auth/                 ← Supabase Auth helpers + zact() wrapper
-  pdf/                  ← @react-pdf templates (informe, presupuesto)
-  validators/           ← Zod schemas (cross-surface)
-  config/               ← env, feature flags, constants
-  ui/                   ← shadcn primitives shared across apps (added in Phase 7)
-tooling/
-  biome/                ← shared Biome config
-  tsconfig/             ← base tsconfigs
-  ci/                   ← reusable GitHub Actions workflows
-docs/                   ← spec files (00-OVERVIEW … 11-ROADMAP)
+Desktop/
+├── lab-back/
+│   ├── src/
+│   │   ├── main.ts                 Hono entrypoint
+│   │   ├── trpc/                   tRPC server + context + protected procedures
+│   │   ├── routers/                tRPC procedures grouped by domain
+│   │   ├── db/                     Drizzle schema, queries, admin client
+│   │   ├── domain/                 Pricing, money, status FSM, ref ranges
+│   │   ├── pdf/                    @react-pdf templates
+│   │   ├── auth/                   JWT verification, role policies
+│   │   └── config/                 env, feature flags
+│   ├── drizzle/migrations/
+│   ├── docs/                       The canonical project spec.
+│   ├── Dockerfile, fly.toml
+│   └── package.json
+│
+├── lab-front/
+│   ├── app/                        Next.js App Router
+│   ├── components/                 shadcn primitives + domain components
+│   ├── lib/                        tRPC client, Supabase browser client, utils
+│   ├── next.config.ts
+│   └── package.json
+│
+└── lab-shared/
+    ├── src/
+    │   ├── validators/             Zod schemas (single source of truth)
+    │   ├── types/                  TS types derived from schemas, plus envelopes
+    │   └── constants/              LOCALE, TIMEZONE, NBU special codes, TTLs
+    └── package.json
 ```
 
-Apps in Phase 0 = `apps/web/` only. The rest are created as their phase ticks in.
+**Cross-repo type contract:**
+
+- **Runtime / wire:** `lab-front` calls `lab-back` over HTTPS at `${NEXT_PUBLIC_API_URL}/trpc`. Auth via `Authorization: Bearer <Supabase JWT>`.
+- **Validation:** `lab-shared` exports all input/output Zod schemas. Both repos import them. The schema is the contract.
+- **tRPC types:** `AppRouter` type lives in `lab-back/src/routers/index.ts`. In Phase 0 the front uses a permissive `AnyRouter` stub so the client compiles. **Phase 1 introduces a proper type pipeline** — either a generated `.d.ts` artifact published from `lab-back`, or a `file:` dev dependency. Tracked in `10-MEMORY.md`.
 
 **Alternatives considered:**
-- **Single Next.js repo, all code in `app/` and `lib/`** (original spec): simplest, works perfectly for one surface. Rejected because patient portal + mobile are committed in the 6–12 month horizon, and sharing code across them via copy-paste or npm publishing would cost more than the workspace setup.
-- **Two repos (`lab-front` + `lab-back` + `lab-shared` npm package):** justifies itself only when there are independent teams or wildly different deploy cadences. At one team, one client, one product, it's pure overhead: doubled CI, REST/tRPC plumbing between Next.js and the API, latency cost on every request, schema duplication across publish steps. Rejected.
-- **Nx instead of Turborepo:** more features, steeper learning curve, opinionated generators we don't need. Turborepo's caching and task graph are enough.
-- **Bun workspaces:** faster, but Next.js + Drizzle + Vercel toolchain assumes pnpm/npm. Reconsider in 12 months.
+- **Monolithic Next.js (Server Actions + RSC, all in one repo):** simplest, originally proposed. Rejected by owner because of the explicit ask to separate front and back as the project transitions from "backup" to real product.
+- **Monorepo (pnpm workspaces + Turborepo):** briefly attempted on 2026-05-13 and reverted same day. Gives internal separation without two physical repos but the owner specifically wanted independent repos. See `10-MEMORY.md`.
+- **Two repos (back + front, no shared):** forces duplicating Zod schemas. Schema drift is a guaranteed bug class. Rejected.
 
-**Rules that follow from this decision (enforced in `09-RULES.md`):**
-- `packages/*` may never import from `apps/*`. Dependencies point one way: apps depend on packages.
-- `packages/*` cannot import from each other in a cycle. Allowed direction: `db → domain`, `auth → db`, `pdf → domain + db`, `validators` stands alone.
-- All cross-package imports use the `@lab/*` alias, never relative paths across packages.
-- A package is allowed to depend on third-party libraries only if every app that imports it can tolerate the bundle cost.
+**Rules that follow:**
+- Zod schemas live in `lab-shared/src/validators/` — never duplicated in back or front.
+- `lab-back` exposes business logic only through tRPC procedures (plus `/healthz` and webhook routes).
+- `lab-front` never embeds SQL, Drizzle queries, or `Decimal` math — those live in `lab-back`.
+- The three repos sit side by side on disk; `file:../lab-shared` resolves locally.
+
+---
+
+### ADR-012 — Hono + tRPC for the backend transport
+
+**Decision:** `lab-back` is a Hono HTTP server. All business endpoints are tRPC procedures mounted under `/trpc`. Non-tRPC HTTP routes are reserved for `/healthz`, `/webhooks/*`, and the PDF stream route.
+
+**Why:**
+- Hono is lightweight, fast, edge-friendly, and has a first-class tRPC adapter (`@hono/trpc-server`). Faster cold starts than Express; less ceremony than NestJS.
+- tRPC keeps end-to-end typesafety between `lab-back` and `lab-front` without OpenAPI codegen.
+- Procedures are organized by domain (`patients`, `orders`, `practices`, `reports`) — the same shape the old Server Action namespacing had.
+- Mobile (Phase 9) consumes the same tRPC server from React Native, or falls back to plain HTTP if a non-TS client appears.
+
+**Alternatives considered:**
+- **NestJS:** richer DI, decorators, ecosystem. Too much ceremony for one dev.
+- **Express:** old, slow, no built-in tRPC adapter, weaker TS support.
+- **Fastify:** fast, but tRPC adapter is more mature on Hono.
+- **REST instead of tRPC:** more universal but throws away the typesafety that was a core reason to keep both ends in TypeScript.
+
+**Rules that follow:**
+- `protectedProcedure` is the default for any non-public endpoint.
+- `requireAction('action.name')` checks role policy. The policy matrix is in `lab-back/src/auth/policies.ts`.
+- Procedures must validate input with a schema imported from `@lab/shared/validators`. Never define an inline schema in a router.
