@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
-import { sexEnum } from './enums.js';
+import { sexEnum } from './enums';
 
 export const patient = pgTable(
   'patient',
