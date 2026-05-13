@@ -35,10 +35,15 @@ Then enable branch protection on `main` for each (Settings → Branches):
 - Require status checks to pass (the `ci` workflow).
 - Require linear history.
 
-- [ ] `lab-back` repo created and pushed
-- [ ] `lab-front` repo created and pushed
-- [ ] `lab-shared` repo created and pushed
-- [ ] Branch protection enabled on all three
+- [x] `lab-back` repo created and pushed (2026-05-13) — private
+- [x] `lab-front` repo created and pushed (2026-05-13) — private
+- [x] `lab-shared` repo created and pushed (2026-05-13) — **public** so
+      GITHUB_TOKEN can clone it from the other repos' CI without a PAT
+- [x] CI green in all three (2026-05-13)
+- [ ] ~~Branch protection enabled on all three~~ **Deferred:** GitHub Free
+      blocks branch protection / rulesets on private repos. Revisit when
+      a second dev joins (options: GitHub Pro USD 4/mo, or flip lab-back
+      and lab-front to public).
 
 ## 2. Supabase
 
