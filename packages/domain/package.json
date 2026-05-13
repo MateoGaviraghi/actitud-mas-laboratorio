@@ -1,0 +1,32 @@
+{
+  "name": "@lab/domain",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./pricing": "./src/pricing/index.ts",
+    "./money": "./src/money/index.ts",
+    "./status": "./src/status/index.ts",
+    "./validation": "./src/validation/index.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rimraf .turbo dist coverage"
+  },
+  "dependencies": {
+    "@lab/config": "workspace:*",
+    "@lab/validators": "workspace:*",
+    "decimal.js": "10.4.3"
+  },
+  "devDependencies": {
+    "@lab/tsconfig": "workspace:*",
+    "@types/node": "22.10.5",
+    "typescript": "5.7.2",
+    "vitest": "2.1.8"
+  }
+}

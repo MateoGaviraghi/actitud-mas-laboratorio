@@ -1,0 +1,41 @@
+{
+  "name": "@lab/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start",
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "clean": "rimraf .next .turbo"
+  },
+  "dependencies": {
+    "@lab/auth": "workspace:*",
+    "@lab/config": "workspace:*",
+    "@lab/db": "workspace:*",
+    "@lab/domain": "workspace:*",
+    "@lab/pdf": "workspace:*",
+    "@lab/validators": "workspace:*",
+    "@supabase/ssr": "0.5.2",
+    "@supabase/supabase-js": "2.47.10",
+    "clsx": "2.1.1",
+    "decimal.js": "10.4.3",
+    "next": "15.1.4",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "tailwind-merge": "2.6.0",
+    "zod": "3.24.1"
+  },
+  "devDependencies": {
+    "@lab/tsconfig": "workspace:*",
+    "@tailwindcss/postcss": "^4.3.0",
+    "@types/node": "22.10.5",
+    "@types/react": "19.0.2",
+    "@types/react-dom": "19.0.2",
+    "postcss": "8.4.49",
+    "tailwindcss": "^4.3.0",
+    "typescript": "5.7.2"
+  }
+}

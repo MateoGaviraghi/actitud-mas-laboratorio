@@ -1,0 +1,30 @@
+{
+  "name": "@lab/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./zact": "./src/zact.ts",
+    "./session": "./src/session.ts",
+    "./policies": "./src/policies.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "clean": "rimraf .turbo dist"
+  },
+  "dependencies": {
+    "@lab/config": "workspace:*",
+    "@lab/db": "workspace:*",
+    "@lab/validators": "workspace:*",
+    "zod": "3.24.1"
+  },
+  "devDependencies": {
+    "@lab/tsconfig": "workspace:*",
+    "@types/node": "22.10.5",
+    "typescript": "5.7.2"
+  }
+}
