@@ -1,143 +1,97 @@
 import { describe, expect, it } from 'vitest';
 
-import { SPECIAL_NBU_CODES } from '@lab/shared/constants';
+import { calculateOrderPricing, SPECIAL_ACT_CODES } from './index';
 
-import { type PricingInput, priceOrder } from './index.js';
+import type { PricingInput } from './index';
 
-function specialActsFixture(): PricingInput['specialActs'] {
+function baseInput(): PricingInput {
   return {
-    actoBioquimico: {
-      practiceId: 'sa-acto',
-      nbuCode: SPECIAL_NBU_CODES.ACTO_BIOQUIMICO,
-      units: '1.00',
-    },
-    urgencia: { practiceId: 'sa-urg', nbuCode: SPECIAL_NBU_CODES.URGENCIA, units: '0.50' },
-    abc: { practiceId: 'sa-abc', nbuCode: SPECIAL_NBU_CODES.ABC, units: '1.00' },
-    adminA: { practiceId: 'sa-adm-a', nbuCode: SPECIAL_NBU_CODES.ACTO_ADMIN_A, units: '0.50' },
-    adminB: { practiceId: 'sa-adm-b', nbuCode: SPECIAL_NBU_CODES.ACTO_ADMIN_B, units: '0.50' },
+    insurerCode: 'PARTICULAR',
+    ubInsurer: '1650.00',
+    ubParticular: '1650.00',
+    isUrgent: false,
+    practices: [],
   };
 }
 
-describe('priceOrder', () => {
-  it('always injects Acto Bioquímico (660001) exactly once', () => {
-    const result = priceOrder({
-      lines: [{ practiceId: 'p1', nbuCode: '500001', units: '2.00', isSpecialAct: false }],
-      ubValueInsurer: '100.00',
-      ubValueParticular: '100.00',
-      isUrgent: false,
-      insurerRequiresAuthorization: false,
-      copayPerLine: new Map(),
-      specialActs: specialActsFixture(),
+describe('calculateOrderPricing', () => {
+  it('always injects Acto Bioquímico (660001)', () => {
+    const result = calculateOrderPricing({
+      ...baseInput(),
+      practices: [
+        { practiceId: 1, nbuCode: '500001', name: 'X', units: '2.00', isSpecialAct: false },
+      ],
     });
-
     const codes = result.lines.map((l) => l.nbuCode);
-    expect(codes.filter((c) => c === SPECIAL_NBU_CODES.ACTO_BIOQUIMICO)).toHaveLength(1);
+    expect(codes).toContain(SPECIAL_ACT_CODES.ACTO_BIOQUIMICO);
+    // 1 user line + 1 special = 2 lines
     expect(result.lines).toHaveLength(2);
   });
 
   it('injects Urgencia (661200) when isUrgent', () => {
-    const result = priceOrder({
-      lines: [{ practiceId: 'p1', nbuCode: '500001', units: '2.00', isSpecialAct: false }],
-      ubValueInsurer: '100.00',
-      ubValueParticular: '100.00',
+    const result = calculateOrderPricing({
+      ...baseInput(),
       isUrgent: true,
-      insurerRequiresAuthorization: false,
-      copayPerLine: new Map(),
-      specialActs: specialActsFixture(),
+      practices: [
+        { practiceId: 1, nbuCode: '500001', name: 'X', units: '2.00', isSpecialAct: false },
+      ],
     });
-
-    expect(result.lines.some((l) => l.nbuCode === SPECIAL_NBU_CODES.URGENCIA)).toBe(true);
-    expect(result.lines).toHaveLength(3); // p1 + acto + urgencia
+    expect(result.lines.some((l) => l.nbuCode === SPECIAL_ACT_CODES.URGENCIA)).toBe(true);
   });
 
-  it('does NOT inject Urgencia when isUrgent is false', () => {
-    const result = priceOrder({
-      lines: [{ practiceId: 'p1', nbuCode: '500001', units: '2.00', isSpecialAct: false }],
-      ubValueInsurer: '100.00',
-      ubValueParticular: '100.00',
-      isUrgent: false,
-      insurerRequiresAuthorization: false,
-      copayPerLine: new Map(),
-      specialActs: specialActsFixture(),
+  it('injects ABC (662001) when any practice is special', () => {
+    const result = calculateOrderPricing({
+      ...baseInput(),
+      practices: [
+        { practiceId: 1, nbuCode: '880001', name: 'Sobrecarga', units: '3.00', isSpecialAct: true },
+      ],
     });
-
-    expect(result.lines.some((l) => l.nbuCode === SPECIAL_NBU_CODES.URGENCIA)).toBe(false);
+    expect(result.lines.some((l) => l.nbuCode === SPECIAL_ACT_CODES.ABC)).toBe(true);
   });
 
-  it('injects ABC (662001) when any line is a special practice', () => {
-    const result = priceOrder({
-      lines: [{ practiceId: 'p1', nbuCode: '880001', units: '3.00', isSpecialAct: true }],
-      ubValueInsurer: '100.00',
-      ubValueParticular: '100.00',
-      isUrgent: false,
-      insurerRequiresAuthorization: false,
-      copayPerLine: new Map(),
-      specialActs: specialActsFixture(),
+  it('sums totals correctly with HALF_UP rounding', () => {
+    const result = calculateOrderPricing({
+      ...baseInput(),
+      ubInsurer: '100.10',
+      ubParticular: '120.00',
+      practices: [
+        { practiceId: 1, nbuCode: '500001', name: 'X', units: '2.50', isSpecialAct: false },
+      ],
     });
-
-    expect(result.lines.some((l) => l.nbuCode === SPECIAL_NBU_CODES.ABC)).toBe(true);
+    // user: 2.50 × 100.10 = 250.25 (insurer) | 2.50 × 120.00 = 300.00 (particular)
+    // acto: 1.00 × 100.10 = 100.10 (insurer) | 1.00 × 120.00 = 120.00 (particular)
+    expect(result.totals.insurer).toBe('350.35');
+    expect(result.totals.particular).toBe('420.00');
   });
 
-  it('injects an admin act when insurer requires authorization', () => {
-    const result = priceOrder({
-      lines: [{ practiceId: 'p1', nbuCode: '500001', units: '2.00', isSpecialAct: false }],
-      ubValueInsurer: '100.00',
-      ubValueParticular: '100.00',
-      isUrgent: false,
-      insurerRequiresAuthorization: true,
-      copayPerLine: new Map(),
-      specialActs: specialActsFixture(),
-    });
-
-    expect(result.lines.some((l) => l.nbuCode === SPECIAL_NBU_CODES.ACTO_ADMIN_A)).toBe(true);
-  });
-
-  it('computes totals correctly with HALF_UP rounding', () => {
-    const result = priceOrder({
-      lines: [{ practiceId: 'p1', nbuCode: '500001', units: '2.50', isSpecialAct: false }],
-      ubValueInsurer: '100.10',
-      ubValueParticular: '120.00',
-      isUrgent: false,
-      insurerRequiresAuthorization: false,
-      copayPerLine: new Map(),
-      specialActs: specialActsFixture(),
-    });
-
-    // p1: 2.50 × 100.10 = 250.25 (insurer) | 2.50 × 120.00 = 300.00 (particular)
-    // acto: 1.00 × 100.10 = 100.10 | 1.00 × 120.00 = 120.00
-    expect(result.totalInsurer).toBe('350.35');
-    expect(result.totalParticular).toBe('420.00');
-  });
-
-  it('applies copay per line from the provided map', () => {
-    const copay = new Map<string, string>([['p1', '50.00']]);
-    const result = priceOrder({
-      lines: [{ practiceId: 'p1', nbuCode: '500001', units: '1.00', isSpecialAct: false }],
-      ubValueInsurer: '100.00',
-      ubValueParticular: '100.00',
-      isUrgent: false,
-      insurerRequiresAuthorization: false,
-      copayPerLine: copay,
-      specialActs: specialActsFixture(),
-    });
-
-    expect(result.totalPatientCopay).toBe('50.00');
-  });
-
-  it('marks injected lines distinctly from requested ones', () => {
-    const result = priceOrder({
-      lines: [{ practiceId: 'p1', nbuCode: '500001', units: '1.00', isSpecialAct: false }],
-      ubValueInsurer: '100.00',
-      ubValueParticular: '100.00',
+  it('flags synthetic lines distinctly', () => {
+    const result = calculateOrderPricing({
+      ...baseInput(),
       isUrgent: true,
-      insurerRequiresAuthorization: false,
-      copayPerLine: new Map(),
-      specialActs: specialActsFixture(),
+      practices: [
+        { practiceId: 1, nbuCode: '500001', name: 'X', units: '1.00', isSpecialAct: false },
+      ],
     });
+    expect(result.lines.filter((l) => !l.synthetic)).toHaveLength(1);
+    expect(result.lines.filter((l) => l.synthetic)).toHaveLength(2); // acto + urgencia
+  });
 
-    const requested = result.lines.filter((l) => !l.injected);
-    const injected = result.lines.filter((l) => l.injected);
-    expect(requested).toHaveLength(1);
-    expect(injected).toHaveLength(2); // acto + urgencia
+  it('applies copay rate when provided', () => {
+    const result = calculateOrderPricing({
+      ...baseInput(),
+      copayRate: '0.20', // 20%
+      practices: [
+        { practiceId: 1, nbuCode: '500001', name: 'X', units: '1.00', isSpecialAct: false },
+      ],
+    });
+    // user line: insurer = 1650.00 × 0.20 = 330.00 copay
+    // acto: insurer = 1650.00 × 0.20 = 330.00 copay
+    // total copay = 660.00
+    expect(result.totals.patientCopay).toBe('660.00');
+  });
+
+  it('returns ub_value_used snapshot', () => {
+    const result = calculateOrderPricing({ ...baseInput(), ubInsurer: '1742.50' });
+    expect(result.ubValueUsed).toBe('1742.50');
   });
 });

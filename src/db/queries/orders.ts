@@ -1,10 +1,14 @@
 import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
 
+import { calculateOrderPricing, type PriceablePractice } from '@/domain/pricing';
+
 import type { Db } from '../client';
 import { insurer } from '../schema/insurer';
 import { type Order, order } from '../schema/order';
 import { type OrderPractice, orderPractice } from '../schema/order-practice';
 import { patient } from '../schema/patient';
+import { practice } from '../schema/practice';
+import { resolveUbValueByCode } from './insurers';
 
 export type OrderListItem = {
   id: number;
@@ -128,4 +132,139 @@ export async function getOrderLines(db: Db, orderId: number): Promise<OrderPract
     .from(orderPractice)
     .where(eq(orderPractice.orderId, orderId))
     .orderBy(asc(orderPractice.sortOrder), asc(orderPractice.id));
+}
+
+/**
+ * Create a draft order with its practice lines in a single transaction.
+ * Resolves UB values, hydrates practices from the catalog, calls the pricing
+ * engine, and snapshots everything onto `order_practice`.
+ */
+export async function createDraftOrder(
+  db: Db,
+  params: {
+    patientId: number;
+    insurerId: number;
+    insurerCode: string;
+    insuranceAffiliateNumber?: string | undefined;
+    referringDoctorId?: number | undefined;
+    referringDoctorName?: string | undefined;
+    referringDoctorMp?: string | undefined;
+    diagnosis?: string | undefined;
+    origin: Order['origin'];
+    isUrgent: boolean;
+    notes?: string | undefined;
+    practiceIds: number[];
+    createdBy?: string | undefined;
+  },
+): Promise<{ order: Order; lines: OrderPractice[] }> {
+  const orderDate = new Date();
+
+  const [ubInsurer, ubParticular] = await Promise.all([
+    resolveUbValueByCode(db, params.insurerCode, orderDate),
+    resolveUbValueByCode(db, 'PARTICULAR', orderDate),
+  ]);
+  if (!ubInsurer) throw new Error(`No UB value for insurer ${params.insurerCode}`);
+  if (!ubParticular) throw new Error('No UB value for PARTICULAR');
+
+  const catalog = params.practiceIds.length
+    ? await db
+        .select()
+        .from(practice)
+        .where(and(inArray(practice.id, params.practiceIds), eq(practice.active, true)))
+    : [];
+
+  const catalogById = new Map(catalog.map((p) => [p.id, p]));
+  const priceablePractices: PriceablePractice[] = params.practiceIds
+    .map((id) => catalogById.get(id))
+    .filter((p): p is NonNullable<typeof p> => p != null)
+    .map((p) => ({
+      practiceId: p.id,
+      nbuCode: p.nbuCode,
+      name: p.name,
+      units: p.units,
+      isSpecialAct: p.isSpecialAct,
+    }));
+
+  const pricing = calculateOrderPricing({
+    insurerCode: params.insurerCode,
+    ubInsurer,
+    ubParticular,
+    isUrgent: params.isUrgent,
+    practices: priceablePractices,
+  });
+
+  return db.transaction(async (tx) => {
+    const [inserted] = await tx
+      .insert(order)
+      .values({
+        patientId: params.patientId,
+        insurerId: params.insurerId,
+        insuranceAffiliateNumber: params.insuranceAffiliateNumber,
+        referringDoctorId: params.referringDoctorId,
+        referringDoctorName: params.referringDoctorName,
+        referringDoctorMp: params.referringDoctorMp,
+        diagnosis: params.diagnosis,
+        origin: params.origin,
+        isUrgent: params.isUrgent,
+        notes: params.notes,
+        totalParticular: pricing.totals.particular,
+        totalInsurer: pricing.totals.insurer,
+        totalPatientCopay: pricing.totals.patientCopay,
+        ubValueUsed: pricing.ubValueUsed,
+        createdBy: params.createdBy,
+        orderDate,
+      })
+      .returning();
+    if (!inserted) throw new Error('Insert order returned no row');
+
+    const lines = await tx
+      .insert(orderPractice)
+      .values(
+        pricing.lines.map((l, idx) => ({
+          orderId: inserted.id,
+          practiceId: l.practiceId ?? undefined,
+          nbuCodeSnapshot: l.nbuCode,
+          nameSnapshot: l.name,
+          unitsSnapshot: l.units,
+          ubValueSnapshot: l.ubValue,
+          priceParticular: l.priceParticular,
+          priceInsurer: l.priceInsurer,
+          patientCopay: l.patientCopay,
+          sortOrder: idx,
+        })),
+      )
+      .returning();
+
+    return { order: inserted, lines };
+  });
+}
+
+export async function markOrderEmitted(
+  db: Db,
+  id: number,
+  data: { pdfReportPath: string; pdfReportSignedBy: string },
+): Promise<Order> {
+  const [row] = await db
+    .update(order)
+    .set({
+      status: 'emitida',
+      pdfReportPath: data.pdfReportPath,
+      pdfReportSignedBy: data.pdfReportSignedBy,
+      pdfReportIssuedAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(eq(order.id, id))
+    .returning();
+  if (!row) throw new Error('Order not found');
+  return row;
+}
+
+export async function markOrderResultsLoaded(db: Db, id: number): Promise<Order> {
+  const [row] = await db
+    .update(order)
+    .set({ status: 'resultados_cargados', updatedAt: new Date() })
+    .where(eq(order.id, id))
+    .returning();
+  if (!row) throw new Error('Order not found');
+  return row;
 }

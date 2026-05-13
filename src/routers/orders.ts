@@ -2,14 +2,15 @@ import { TRPCError } from '@trpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
-import {
-  idSchema,
-  orderAddPracticesSchema,
-  orderCreateDraftSchema,
-  orderStatusSchema,
-} from '@lab/shared/validators';
+import { idSchema, orderCreateSchema, orderStatusSchema } from '@lab/shared/validators';
 
-import { getOrderById, getOrderLines, listOrders } from '@/db/queries/orders';
+import { getInsurerById } from '@/db/queries/insurers';
+import {
+  createDraftOrder,
+  getOrderById,
+  getOrderLines,
+  listOrders,
+} from '@/db/queries/orders';
 import { order } from '@/db/schema/order';
 import { canTransition } from '@/domain/status';
 import { protectedProcedure, requireAction, router } from '@/trpc/init';
@@ -49,14 +50,23 @@ export const ordersRouter = router({
     return getOrderLines(ctx.db, input.orderId);
   }),
 
-  createDraft: requireAction('order.create')
-    .input(orderCreateDraftSchema)
+  /**
+   * Create an order end-to-end: resolves UB, runs the pricing engine, inserts
+   * order + order_practice lines (including injected special acts) in a single
+   * transaction. Returns the new order id and protocol number.
+   */
+  create: requireAction('order.create')
+    .input(orderCreateSchema)
     .mutation(async ({ ctx, input }) => {
-      const [row] = await ctx.db
-        .insert(order)
-        .values({
+      const insurer = await getInsurerById(ctx.db, input.insurerId);
+      if (!insurer) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Obra social no encontrada' });
+      }
+      try {
+        const { order: created, lines } = await createDraftOrder(ctx.db, {
           patientId: input.patientId,
           insurerId: input.insurerId,
+          insurerCode: insurer.code,
           insuranceAffiliateNumber: input.insuranceAffiliateNumber,
           referringDoctorId: input.referringDoctorId,
           referringDoctorName: input.referringDoctorName,
@@ -65,21 +75,21 @@ export const ordersRouter = router({
           origin: input.origin,
           isUrgent: input.isUrgent,
           notes: input.notes,
-          ubValueUsed: '0.00',
+          practiceIds: input.practiceIds,
           createdBy: ctx.session.userId,
-        })
-        .returning({ id: order.id, protocolNumber: order.protocolNumber });
-
-      if (!row) {
-        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Falló crear orden' });
+        });
+        return {
+          id: created.id,
+          protocolNumber: created.protocolNumber,
+          lineCount: lines.length,
+        };
+      } catch (err) {
+        const e = err as Error;
+        if (e.message.startsWith('No UB value')) {
+          throw new TRPCError({ code: 'PRECONDITION_FAILED', message: e.message });
+        }
+        throw err;
       }
-      return row;
-    }),
-
-  addPractices: requireAction('order.create')
-    .input(orderAddPracticesSchema)
-    .mutation(async () => {
-      throw new TRPCError({ code: 'NOT_IMPLEMENTED', message: 'addPractices: Phase 1 (NBU grid)' });
     }),
 
   confirm: requireAction('order.confirm')
