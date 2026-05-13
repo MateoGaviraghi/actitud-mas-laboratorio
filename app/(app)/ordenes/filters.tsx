@@ -34,6 +34,7 @@ export function OrdersFilters({ insurers }: { insurers: Insurer[] }) {
     [search, status, insurer, from, to],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: router is stable, only filters trigger
   useEffect(() => {
     const id = setTimeout(() => {
       const next = new URLSearchParams();
@@ -45,7 +46,6 @@ export function OrdersFilters({ insurers }: { insurers: Insurer[] }) {
       router.replace(`/ordenes?${next.toString()}`);
     }, 220);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, status, insurer, from, to]);
 
   function clearAll() {
@@ -66,7 +66,7 @@ export function OrdersFilters({ insurers }: { insurers: Insurer[] }) {
       <select
         value={status}
         onChange={(e) => setStatus(e.target.value)}
-        className="h-9 rounded-md border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] px-3 text-sm text-[var(--color-fg)] shadow-[var(--shadow-xs)]"
+        className="h-9 rounded-md border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] px-3 text-[var(--color-fg)] text-sm shadow-[var(--shadow-xs)]"
       >
         {STATUS_OPTIONS.map((o) => (
           <option key={o.value} value={o.value}>
@@ -77,7 +77,7 @@ export function OrdersFilters({ insurers }: { insurers: Insurer[] }) {
       <select
         value={insurer}
         onChange={(e) => setInsurer(e.target.value)}
-        className="h-9 rounded-md border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] px-3 text-sm text-[var(--color-fg)] shadow-[var(--shadow-xs)]"
+        className="h-9 rounded-md border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] px-3 text-[var(--color-fg)] text-sm shadow-[var(--shadow-xs)]"
       >
         <option value="">Todas las OS</option>
         {insurers.map((i) => (

@@ -10,6 +10,7 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -38,8 +39,13 @@ export function Sidebar({ userRole }: { userRole: AppRole }) {
     <aside className="hidden w-60 shrink-0 flex-col border-[var(--color-border)] border-r bg-[var(--color-bg-elevated)] md:flex">
       <div className="flex h-14 items-center gap-2.5 border-[var(--color-border)] border-b px-5">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--color-border)] bg-white">
-          {/* biome-ignore lint/performance/noImgElement: lightweight logo, Image overkill */}
-          <img src="/lab-logo.jpg" alt="Actitud+" className="h-full w-full object-contain" />
+          <Image
+            src="/lab-logo.jpg"
+            alt="Actitud+"
+            width={32}
+            height={32}
+            className="h-full w-full object-contain"
+          />
         </div>
         <div className="leading-tight">
           <p className="font-semibold text-[var(--color-fg)] text-sm">Actitud+</p>

@@ -100,7 +100,7 @@ export default async function ReportsPage() {
                     <td className="px-5 py-2.5">
                       <StatusPill status={s.status} />
                     </td>
-                    <td className="px-5 py-2.5 text-right tabular font-mono text-[var(--color-fg)]">
+                    <td className="tabular px-5 py-2.5 text-right font-mono text-[var(--color-fg)]">
                       {s.count}
                     </td>
                   </tr>
@@ -132,7 +132,7 @@ export default async function ReportsPage() {
                     className="border-[var(--color-border)] border-b last:border-0"
                   >
                     <td className="px-5 py-2.5 text-[var(--color-fg)]">{i.insurerName}</td>
-                    <td className="px-5 py-2.5 text-right tabular font-mono">{i.count}</td>
+                    <td className="tabular px-5 py-2.5 text-right font-mono">{i.count}</td>
                     <td className="px-5 py-2.5 text-right">
                       <MoneyDisplay value={i.revenue} />
                     </td>
@@ -166,7 +166,7 @@ export default async function ReportsPage() {
             <p className="font-medium text-[10px] text-[var(--color-fg-muted)] uppercase tracking-wide">
               Informes emitidos
             </p>
-            <p className="mt-1.5 tabular font-mono font-semibold text-lg">{emittedCount}</p>
+            <p className="tabular mt-1.5 font-mono font-semibold text-lg">{emittedCount}</p>
           </div>
         </div>
       </div>
@@ -193,7 +193,7 @@ function KpiCard({
           <Icon className="h-4 w-4" strokeWidth={1.75} />
         </div>
       </div>
-      <p className="mt-3 tabular font-mono font-semibold text-2xl text-[var(--color-fg)] tracking-tight">
+      <p className="tabular mt-3 font-mono font-semibold text-2xl text-[var(--color-fg)] tracking-tight">
         {value}
       </p>
     </div>

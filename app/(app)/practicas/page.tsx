@@ -91,11 +91,11 @@ export default async function PracticesPage({ searchParams }: Props) {
                       key={p.id}
                       className="border-[var(--color-border)] border-b transition-colors last:border-0 hover:bg-[var(--color-bg-subtle)]"
                     >
-                      <td className="px-5 py-2.5 tabular font-mono text-[var(--color-fg-muted)] text-xs">
+                      <td className="tabular px-5 py-2.5 font-mono text-[var(--color-fg-muted)] text-xs">
                         {p.nbuCode}
                       </td>
                       <td className="px-5 py-2.5 text-[var(--color-fg)]">{p.name}</td>
-                      <td className="px-5 py-2.5 tabular text-right font-mono text-[var(--color-fg)] text-xs">
+                      <td className="tabular px-5 py-2.5 text-right font-mono text-[var(--color-fg)] text-xs">
                         {p.units}
                       </td>
                       <td className="px-5 py-2.5 text-center">

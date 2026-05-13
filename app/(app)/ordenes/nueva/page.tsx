@@ -22,7 +22,7 @@ export default function NewOrderPage() {
         description="Crear orden manual. La grilla NBU completa llega en Phase 1.5."
       />
 
-      <section className="rounded-lg border border-[var(--color-warning)]/15 bg-[var(--color-warning-soft)] p-5 text-sm text-[var(--color-warning)]">
+      <section className="rounded-lg border border-[var(--color-warning)]/15 bg-[var(--color-warning-soft)] p-5 text-[var(--color-warning)] text-sm">
         <p className="font-medium">Formulario en construcción</p>
         <p className="mt-1 leading-relaxed">
           El formulario de creación de orden con la grilla NBU está en Phase 1.5. Mientras tanto

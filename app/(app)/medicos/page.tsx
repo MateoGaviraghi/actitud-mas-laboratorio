@@ -64,7 +64,7 @@ export default async function DoctorsPage() {
                   key={d.id}
                   className="border-[var(--color-border)] border-b transition-colors last:border-0 hover:bg-[var(--color-bg-subtle)]"
                 >
-                  <td className="px-5 py-3 tabular font-mono text-[var(--color-fg-muted)] text-xs">
+                  <td className="tabular px-5 py-3 font-mono text-[var(--color-fg-muted)] text-xs">
                     {d.matricula}
                   </td>
                   <td className="px-5 py-3 text-[var(--color-fg)]">

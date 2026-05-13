@@ -175,11 +175,11 @@ export default async function OrderDetailPage({ params }: Props) {
                 <tbody>
                   {lines.map((l) => (
                     <tr key={l.id} className="border-[var(--color-border)] border-b last:border-0">
-                      <td className="px-5 py-2.5 tabular font-mono text-[var(--color-fg-muted)] text-xs">
+                      <td className="tabular px-5 py-2.5 font-mono text-[var(--color-fg-muted)] text-xs">
                         {l.nbuCodeSnapshot}
                       </td>
                       <td className="px-5 py-2.5 text-[var(--color-fg)]">{l.nameSnapshot}</td>
-                      <td className="px-5 py-2.5 tabular text-right font-mono text-xs">
+                      <td className="tabular px-5 py-2.5 text-right font-mono text-xs">
                         {l.unitsSnapshot}
                       </td>
                       <td className="px-5 py-2.5 text-right">

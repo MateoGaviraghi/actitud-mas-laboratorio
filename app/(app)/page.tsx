@@ -47,7 +47,7 @@ function KpiCard({
           <Icon className="h-4 w-4" strokeWidth={1.75} />
         </div>
       </div>
-      <p className="mt-3 tabular font-mono font-semibold text-2xl text-[var(--color-fg)] tracking-tight">
+      <p className="tabular mt-3 font-mono font-semibold text-2xl text-[var(--color-fg)] tracking-tight">
         {value}
       </p>
     </div>

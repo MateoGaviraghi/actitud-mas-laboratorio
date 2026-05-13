@@ -119,7 +119,7 @@ export default async function OrdersPage({ searchParams }: Props) {
                   key={o.id}
                   className="border-[var(--color-border)] border-b transition-colors last:border-0 hover:bg-[var(--color-bg-subtle)]"
                 >
-                  <td className="px-5 py-3 tabular font-mono text-xs">
+                  <td className="tabular px-5 py-3 font-mono text-xs">
                     <Link
                       href={`/ordenes/${o.id}`}
                       className="text-[var(--color-primary)] hover:underline"
@@ -131,7 +131,7 @@ export default async function OrdersPage({ searchParams }: Props) {
                   <td className="px-5 py-3 text-[var(--color-fg-muted)] text-xs">
                     {o.insurerName}
                   </td>
-                  <td className="px-5 py-3 tabular font-mono text-[var(--color-fg-muted)] text-xs">
+                  <td className="tabular px-5 py-3 font-mono text-[var(--color-fg-muted)] text-xs">
                     {formatDateTime(o.orderDate)}
                   </td>
                   <td className="px-5 py-3 text-right">

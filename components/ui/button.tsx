@@ -5,18 +5,18 @@ import { type ButtonHTMLAttributes, forwardRef } from 'react';
 import { cn } from '@/lib/cn';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
         default:
-          'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary-hover)] shadow-[var(--shadow-xs)]',
+          'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] shadow-[var(--shadow-xs)] hover:bg-[var(--color-primary-hover)]',
         destructive:
-          'bg-[var(--color-danger)] text-[var(--color-danger-foreground)] hover:bg-[var(--color-danger)]/90 shadow-[var(--shadow-xs)]',
+          'bg-[var(--color-danger)] text-[var(--color-danger-foreground)] shadow-[var(--shadow-xs)] hover:bg-[var(--color-danger)]/90',
         outline:
-          'border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] text-[var(--color-fg)] hover:bg-[var(--color-bg-subtle)] shadow-[var(--shadow-xs)]',
+          'border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)] text-[var(--color-fg)] shadow-[var(--shadow-xs)] hover:bg-[var(--color-bg-subtle)]',
         secondary:
-          'bg-[var(--color-bg-subtle)] text-[var(--color-fg)] hover:bg-[var(--color-bg-subtle)]/80 shadow-[var(--shadow-xs)]',
+          'bg-[var(--color-bg-subtle)] text-[var(--color-fg)] shadow-[var(--shadow-xs)] hover:bg-[var(--color-bg-subtle)]/80',
         ghost: 'text-[var(--color-fg)] hover:bg-[var(--color-bg-subtle)]',
         link: 'text-[var(--color-primary)] underline-offset-4 hover:underline',
       },

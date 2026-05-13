@@ -73,7 +73,7 @@ export default async function InsurersPage() {
                   key={r.insurerId}
                   className="border-[var(--color-border)] border-b transition-colors last:border-0 hover:bg-[var(--color-bg-subtle)]"
                 >
-                  <td className="px-5 py-3 tabular font-mono text-[var(--color-fg-muted)] text-xs">
+                  <td className="tabular px-5 py-3 font-mono text-[var(--color-fg-muted)] text-xs">
                     {r.insurerCode}
                   </td>
                   <td className="px-5 py-3 text-[var(--color-fg)]">{r.insurerName}</td>
@@ -84,7 +84,7 @@ export default async function InsurersPage() {
                       <span className="text-[var(--color-warning)] text-xs italic">Sin valor</span>
                     )}
                   </td>
-                  <td className="px-5 py-3 tabular font-mono text-[var(--color-fg-muted)] text-xs">
+                  <td className="tabular px-5 py-3 font-mono text-[var(--color-fg-muted)] text-xs">
                     {formatDate(r.validFrom)}
                   </td>
                   <td className="px-5 py-3 text-center text-xs">
