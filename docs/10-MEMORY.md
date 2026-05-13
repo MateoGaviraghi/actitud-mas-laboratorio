@@ -136,6 +136,17 @@ The admin needs a clear, low-friction way to update UB values per insurer. The s
 ### Sequence-based protocol numbers and concurrency
 Even though concurrency is low, never compute `MAX(protocol_number) + 1` in app code. Always use the Postgres sequence. Multiple terminals creating orders at the same time would otherwise collide.
 
+### Never import `@trpc/server` in the front bundle
+@trpc/server throws on module evaluation in non-server environments. If
+`lab-front` imports it (even with `import type` of `initTRPC` followed by
+ReturnType inference where TS pulls value-side info), the resulting bundle
+crashes during React hydration and the browser shows a generic
+"page couldn't load" with no actionable console error. Use
+`createTRPCClient` from `@trpc/client` instead. The real `AppRouter` type
+must arrive via a type pipeline (`.d.ts` artifact published from lab-back,
+or a `file:../lab-back` dev dep — both options are tracked above), not by
+constructing a stub on the front.
+
 ### `@react-pdf/renderer` and fonts
 Custom fonts (Inter, JBM) need to be registered explicitly via `Font.register`. Use locally bundled font files, not Google Fonts URLs — those fail in Vercel's serverless function cold paths.
 
