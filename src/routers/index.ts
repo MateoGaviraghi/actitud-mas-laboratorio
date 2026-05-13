@@ -6,6 +6,7 @@ import { ordersRouter } from './orders';
 import { patientsRouter } from './patients';
 import { practicesRouter } from './practices';
 import { reportsRouter } from './reports';
+import { resultsRouter } from './results';
 
 export const appRouter = router({
   patients: patientsRouter,
@@ -13,6 +14,7 @@ export const appRouter = router({
   insurers: insurersRouter,
   practices: practicesRouter,
   orders: ordersRouter,
+  results: resultsRouter,
   reports: reportsRouter,
 });
 
