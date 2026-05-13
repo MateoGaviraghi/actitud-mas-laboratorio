@@ -1,4 +1,4 @@
-import { numeric, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, numeric, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { orderPractice } from './order-practice';
 import { user } from './user';
@@ -12,8 +12,10 @@ export const resultFlagEnum = pgEnum('result_flag', [
 ]);
 
 export const result = pgTable('result', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  orderPracticeId: uuid('order_practice_id')
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+    name: 'result_id_seq',
+  }),
+  orderPracticeId: bigint('order_practice_id', { mode: 'number' })
     .notNull()
     .unique()
     .references(() => orderPractice.id, { onDelete: 'cascade' }),
@@ -25,9 +27,11 @@ export const result = pgTable('result', {
   flag: resultFlagEnum('flag'),
   methodology: text('methodology'),
   notes: text('notes'),
-  enteredBy: uuid('entered_by').references(() => user.id, { onDelete: 'set null' }),
+  enteredBy: uuid('entered_by')
+    .notNull()
+    .references(() => user.id),
   enteredAt: timestamp('entered_at', { withTimezone: true }).notNull().defaultNow(),
-  reviewedBy: uuid('reviewed_by').references(() => user.id, { onDelete: 'set null' }),
+  reviewedBy: uuid('reviewed_by').references(() => user.id),
   reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
 });
 

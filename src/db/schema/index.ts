@@ -1,5 +1,6 @@
 export * from './attachment';
 export * from './audit-log';
+export * from './doctor';
 export * from './enums';
 export * from './insurer';
 export * from './lab-config';

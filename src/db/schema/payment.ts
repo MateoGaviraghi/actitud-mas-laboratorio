@@ -1,4 +1,13 @@
-import { numeric, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  index,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { order } from './order';
 import { user } from './user';
@@ -12,17 +21,27 @@ export const paymentMethodEnum = pgEnum('payment_method', [
   'cuenta_corriente',
 ]);
 
-export const payment = pgTable('payment', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  orderId: uuid('order_id')
-    .notNull()
-    .references(() => order.id, { onDelete: 'restrict' }),
-  method: paymentMethodEnum('method').notNull(),
-  amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
-  reference: text('reference'),
-  createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
+export const payment = pgTable(
+  'payment',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'payment_id_seq',
+    }),
+    orderId: bigint('order_id', { mode: 'number' })
+      .notNull()
+      .references(() => order.id, { onDelete: 'cascade' }),
+    method: paymentMethodEnum('method').notNull(),
+    amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
+    reference: text('reference'),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => user.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    orderIdx: index('idx_payment_order').on(t.orderId),
+  }),
+);
 
 export type Payment = typeof payment.$inferSelect;
 export type NewPayment = typeof payment.$inferInsert;

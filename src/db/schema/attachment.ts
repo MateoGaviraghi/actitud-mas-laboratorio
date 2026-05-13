@@ -1,4 +1,4 @@
-import { integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, index, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { order } from './order';
 import { user } from './user';
@@ -10,18 +10,28 @@ export const attachmentKindEnum = pgEnum('attachment_kind', [
   'otros',
 ]);
 
-export const attachment = pgTable('attachment', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  orderId: uuid('order_id')
-    .notNull()
-    .references(() => order.id, { onDelete: 'cascade' }),
-  kind: attachmentKindEnum('kind').notNull(),
-  storagePath: text('storage_path').notNull(),
-  mimeType: text('mime_type').notNull(),
-  sizeBytes: integer('size_bytes').notNull(),
-  uploadedBy: uuid('uploaded_by').references(() => user.id, { onDelete: 'set null' }),
-  uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
-});
+export const attachment = pgTable(
+  'attachment',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'attachment_id_seq',
+    }),
+    orderId: bigint('order_id', { mode: 'number' })
+      .notNull()
+      .references(() => order.id, { onDelete: 'cascade' }),
+    kind: attachmentKindEnum('kind').notNull(),
+    storagePath: text('storage_path').notNull(),
+    mimeType: text('mime_type').notNull(),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+    uploadedBy: uuid('uploaded_by')
+      .notNull()
+      .references(() => user.id),
+    uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    orderIdx: index('idx_attachment_order').on(t.orderId),
+  }),
+);
 
 export type Attachment = typeof attachment.$inferSelect;
 export type NewAttachment = typeof attachment.$inferInsert;

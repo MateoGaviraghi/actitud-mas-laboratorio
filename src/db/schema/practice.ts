@@ -1,4 +1,6 @@
+import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   index,
   jsonb,
@@ -6,24 +8,16 @@ import {
   pgTable,
   text,
   timestamp,
-  uuid,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
-/**
- * NBU practice catalog. Loaded from the parser output (one-shot) and edited
- * by admins when the lab adapts the standard to its workflow.
- *
- * `is_special_act` flags codes that drive billing surcharges:
- *   660001 = Acto Bioquímico (always, one per order)
- *   661200 = Urgencia
- *   662001 = ABC (Sobrecarga / Inhibición / Estímulo)
- *   662002, 662003 = Acto Bioquímico Administrativo
- */
 export const practice = pgTable(
   'practice',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    nbuCode: text('nbu_code').notNull().unique(),
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'practice_id_seq',
+    }),
+    nbuCode: text('nbu_code').notNull(),
     name: text('name').notNull(),
     shortName: text('short_name'),
     category: text('category'),
@@ -37,7 +31,9 @@ export const practice = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    sectionActiveIdx: index('practice_section_active_idx').on(t.section, t.active),
+    nbuCodeIdx: uniqueIndex('idx_practice_nbucode').on(t.nbuCode),
+    sectionActiveIdx: index('idx_practice_active_section').on(t.active, t.section),
+    nameTrgmIdx: index('idx_practice_name_trgm').using('gin', sql`name gin_trgm_ops`),
   }),
 );
 

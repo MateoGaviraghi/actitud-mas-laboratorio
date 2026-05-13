@@ -1,19 +1,19 @@
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
+import { idSchema } from '@lab/shared/validators';
+
 import { requireAction, router } from '@/trpc/init.js';
 
 export const reportsRouter = router({
-  // Phase 1 — generates a PDF for preview without persisting.
   preview: requireAction('report.emit')
-    .input(z.object({ orderId: z.string().uuid() }))
+    .input(z.object({ orderId: idSchema }))
     .mutation(async () => {
       throw new TRPCError({ code: 'NOT_IMPLEMENTED', message: 'preview: Phase 1' });
     }),
 
-  // Phase 1 — signs, emits, uploads, and locks the order.
   emit: requireAction('report.emit')
-    .input(z.object({ orderId: z.string().uuid() }))
+    .input(z.object({ orderId: idSchema }))
     .mutation(async () => {
       throw new TRPCError({ code: 'NOT_IMPLEMENTED', message: 'emit: Phase 1' });
     }),
@@ -21,7 +21,7 @@ export const reportsRouter = router({
   signedUrl: requireAction('report.emit')
     .input(
       z.object({
-        orderId: z.string().uuid(),
+        orderId: idSchema,
         ttlSeconds: z.number().int().min(60).max(86_400).default(900),
       }),
     )

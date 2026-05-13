@@ -10,7 +10,7 @@ import { userRoleEnum } from './enums';
 export const user = pgTable('user', {
   id: uuid('id').primaryKey(), // matches auth.users.id
   email: text('email').notNull().unique(),
-  displayName: text('display_name').notNull(),
+  displayName: text('display_name'),
   role: userRoleEnum('role').notNull(),
   matricula: text('matricula'), // bioquimico only
   active: boolean('active').notNull().default(true),

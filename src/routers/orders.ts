@@ -2,7 +2,7 @@ import { TRPCError } from '@trpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { orderAddPracticesSchema, orderCreateDraftSchema } from '@lab/shared/validators';
+import { idSchema, orderAddPracticesSchema, orderCreateDraftSchema } from '@lab/shared/validators';
 
 import { order } from '@/db/schema/index.js';
 import { canTransition } from '@/domain/status/index.js';
@@ -12,18 +12,23 @@ export const ordersRouter = router({
   createDraft: requireAction('order.create')
     .input(orderCreateDraftSchema)
     .mutation(async ({ ctx, input }) => {
+      // UB value lookup happens in Phase 1 when pricing engine is wired.
+      // For now we accept the order with ub_value_used = 0.00 so the row
+      // satisfies the NOT NULL constraint; pricing fills it in addPractices.
       const [row] = await ctx.db
         .insert(order)
         .values({
           patientId: input.patientId,
           insurerId: input.insurerId,
           insuranceAffiliateNumber: input.insuranceAffiliateNumber,
+          referringDoctorId: input.referringDoctorId,
           referringDoctorName: input.referringDoctorName,
           referringDoctorMp: input.referringDoctorMp,
           diagnosis: input.diagnosis,
           origin: input.origin,
           isUrgent: input.isUrgent,
           notes: input.notes,
+          ubValueUsed: '0.00',
           createdBy: ctx.session.userId,
         })
         .returning({ id: order.id, protocolNumber: order.protocolNumber });
@@ -34,7 +39,6 @@ export const ordersRouter = router({
       return row;
     }),
 
-  // Stubs — implemented in Phase 1 alongside the order detail screen.
   addPractices: requireAction('order.create')
     .input(orderAddPracticesSchema)
     .mutation(async () => {
@@ -42,7 +46,7 @@ export const ordersRouter = router({
     }),
 
   confirm: requireAction('order.confirm')
-    .input(z.object({ orderId: z.string().uuid() }))
+    .input(z.object({ orderId: idSchema }))
     .mutation(async ({ ctx, input }) => {
       const [current] = await ctx.db
         .select({ status: order.status })
@@ -66,7 +70,7 @@ export const ordersRouter = router({
     }),
 
   cancel: requireAction('order.cancel')
-    .input(z.object({ orderId: z.string().uuid(), reason: z.string().min(1).max(500) }))
+    .input(z.object({ orderId: idSchema, reason: z.string().min(1).max(500) }))
     .mutation(async () => {
       throw new TRPCError({ code: 'NOT_IMPLEMENTED', message: 'cancel: Phase 1' });
     }),

@@ -1,6 +1,6 @@
 import { pgEnum } from 'drizzle-orm/pg-core';
 
-export const sexEnum = pgEnum('sex', ['F', 'M', 'X']);
+export const patientSexEnum = pgEnum('patient_sex', ['F', 'M', 'X']);
 
 export const userRoleEnum = pgEnum('user_role', ['admin', 'recepcion', 'bioquimico']);
 

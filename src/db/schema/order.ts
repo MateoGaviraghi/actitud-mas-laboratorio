@@ -1,39 +1,42 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   index,
-  integer,
   numeric,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { doctor } from './doctor';
 import { orderOriginEnum, orderStatusEnum } from './enums';
 import { insurer } from './insurer';
 import { patient } from './patient';
 import { user } from './user';
 
-/**
- * Order header (a.k.a. "Protocolo"). The protocol number is allocated from a
- * Postgres sequence — never compute MAX()+1 in app code (see docs/10-MEMORY.md).
- */
 export const order = pgTable(
   'order',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    protocolNumber: integer('protocol_number')
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'order_id_seq',
+    }),
+    protocolNumber: bigint('protocol_number', { mode: 'number' })
       .notNull()
-      .unique()
-      .default(sql`nextval('seq_protocol_number')`),
-    patientId: uuid('patient_id')
+      .default(sql`nextval('seq_protocol')`),
+    patientId: bigint('patient_id', { mode: 'number' })
       .notNull()
       .references(() => patient.id, { onDelete: 'restrict' }),
-    insurerId: uuid('insurer_id')
+    insurerId: bigint('insurer_id', { mode: 'number' })
       .notNull()
       .references(() => insurer.id, { onDelete: 'restrict' }),
     insuranceAffiliateNumber: text('insurance_affiliate_number'),
+    referringDoctorId: bigint('referring_doctor_id', { mode: 'number' }).references(
+      () => doctor.id,
+      { onDelete: 'set null' },
+    ),
     referringDoctorName: text('referring_doctor_name'),
     referringDoctorMp: text('referring_doctor_mp'),
     diagnosis: text('diagnosis'),
@@ -49,19 +52,18 @@ export const order = pgTable(
     totalPatientCopay: numeric('total_patient_copay', { precision: 12, scale: 2 })
       .notNull()
       .default('0.00'),
-    ubValueUsed: numeric('ub_value_used', { precision: 12, scale: 2 }),
+    ubValueUsed: numeric('ub_value_used', { precision: 12, scale: 2 }).notNull(),
     pdfReportPath: text('pdf_report_path'),
     pdfReportIssuedAt: timestamp('pdf_report_issued_at', { withTimezone: true }),
-    pdfReportSignedBy: uuid('pdf_report_signed_by').references(() => user.id, {
-      onDelete: 'set null',
-    }),
-    createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
+    pdfReportSignedBy: uuid('pdf_report_signed_by').references(() => user.id),
+    createdBy: uuid('created_by').references(() => user.id),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    patientDateIdx: index('order_patient_date_idx').on(t.patientId, t.orderDate),
-    statusDateIdx: index('order_status_date_idx').on(t.status, t.orderDate),
+    protocolIdx: uniqueIndex('idx_order_protocol').on(t.protocolNumber),
+    patientDateIdx: index('idx_order_patient_date').on(t.patientId, t.orderDate),
+    statusDateIdx: index('idx_order_status_date').on(t.status, t.orderDate),
   }),
 );
 
