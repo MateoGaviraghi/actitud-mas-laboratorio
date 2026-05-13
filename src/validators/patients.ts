@@ -1,12 +1,12 @@
 import { z } from 'zod';
 
-import { dniSchema, sexSchema, uuidSchema } from './shared/primitives.js';
+import { dniSchema, idSchema, sexSchema } from './shared/primitives.js';
 
 export const patientCreateSchema = z.object({
   dni: dniSchema,
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
-  sex: sexSchema,
+  sex: sexSchema.optional(),
   birthDate: z.string().date(),
   phone: z.string().trim().max(30).optional(),
   email: z.string().email().optional(),
@@ -16,7 +16,7 @@ export const patientCreateSchema = z.object({
 });
 
 export const patientUpdateSchema = patientCreateSchema.extend({
-  id: uuidSchema,
+  id: idSchema,
 });
 
 export const patientSearchSchema = z.object({

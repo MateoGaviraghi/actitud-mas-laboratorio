@@ -1,13 +1,12 @@
 import { z } from 'zod';
 
-import { uuidSchema } from './shared/primitives.js';
-
-export const orderOriginSchema = z.enum(['ambulatorio', 'internacion', 'urgencia']);
+import { idSchema, orderOriginSchema } from './shared/primitives.js';
 
 export const orderCreateDraftSchema = z.object({
-  patientId: uuidSchema,
-  insurerId: uuidSchema,
+  patientId: idSchema,
+  insurerId: idSchema,
   insuranceAffiliateNumber: z.string().trim().max(50).optional(),
+  referringDoctorId: idSchema.optional(),
   referringDoctorName: z.string().trim().max(200).optional(),
   referringDoctorMp: z.string().trim().max(50).optional(),
   diagnosis: z.string().trim().max(500).optional(),
@@ -17,11 +16,11 @@ export const orderCreateDraftSchema = z.object({
 });
 
 export const orderAddPracticesSchema = z.object({
-  orderId: uuidSchema,
+  orderId: idSchema,
   lines: z
     .array(
       z.object({
-        practiceId: uuidSchema,
+        practiceId: idSchema,
         sortOrder: z.number().int().nonnegative().optional(),
       }),
     )
