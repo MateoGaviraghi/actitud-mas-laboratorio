@@ -20,7 +20,7 @@ export const patientUpdateSchema = patientCreateSchema.extend({
 });
 
 export const patientSearchSchema = z.object({
-  query: z.string().trim().min(1).max(100),
+  query: z.string().trim().max(100).optional(),
   limit: z.number().int().min(1).max(50).default(20),
 });
 
