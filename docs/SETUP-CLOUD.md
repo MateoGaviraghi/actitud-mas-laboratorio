@@ -119,7 +119,19 @@ where email = 'gaviraghimateo@gmail.com';
 
 - [ ] First admin user created and role attached
 
-## 3. Fly.io (lab-back)
+## 3. Railway (lab-back)
+
+> Originally specced for Fly.io. Owner had a paid Railway plan and preferred
+> using it. Switched to Railway with a portable Dockerfile that clones
+> `lab-shared` at build time so no host-side sibling path is required.
+
+- [x] Project created from `MateoGaviraghi/lab-back` (2026-05-13)
+- [x] Env vars set (DATABASE_URL, SUPABASE_*, CORS_ALLOWED_ORIGINS)
+- [x] Public domain generated: <https://lab-back-production-7c90.up.railway.app>
+- [x] `/healthz` returns `{ok: true}`
+- [x] `/trpc/patients.search` returns seeded data from Supabase
+
+### 3.1 Fly.io (deferred reference)
 
 ```bash
 cd lab-bioquimico   # the back
