@@ -1,38 +1,55 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ClipboardList, DollarSign, TrendingUp, Users } from 'lucide-react';
 
-export default function DashboardPage() {
+import { PageHeader } from '@/components/layout/page-header';
+
+export const dynamic = 'force-dynamic';
+
+export default function HomePage() {
   return (
-    <div className="space-y-4">
-      <h1 className="font-semibold text-2xl">Dashboard</h1>
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle>Órdenes hoy</CardTitle>
-            <CardDescription>Total del día</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="font-bold text-3xl">—</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Recaudación</CardTitle>
-            <CardDescription>Pesos del día</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="font-bold text-3xl">$ —</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Pendientes</CardTitle>
-            <CardDescription>Autorizaciones / resultados</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="font-bold text-3xl">—</div>
-          </CardContent>
-        </Card>
+    <>
+      <PageHeader
+        title="Inicio"
+        description="Vista general del laboratorio. Reportes detallados en /reportes."
+      />
+
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard icon={ClipboardList} label="Órdenes hoy" value="—" />
+        <KpiCard icon={TrendingUp} label="Órdenes 30 días" value="—" />
+        <KpiCard icon={Users} label="Pacientes" value="—" />
+        <KpiCard icon={DollarSign} label="Facturación 30 días" value="—" />
       </div>
+
+      <section className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-elevated)] p-5 shadow-[var(--shadow-xs)]">
+        <p className="text-[var(--color-fg-muted)] text-sm">
+          Mientras conectamos las KPIs en vivo, usá las pestañas del menú lateral para navegar.
+        </p>
+      </section>
+    </>
+  );
+}
+
+function KpiCard({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof ClipboardList;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-elevated)] p-5 shadow-[var(--shadow-xs)]">
+      <div className="flex items-start justify-between">
+        <p className="font-medium text-[10px] text-[var(--color-fg-muted)] uppercase tracking-wide">
+          {label}
+        </p>
+        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--color-bg-subtle)] text-[var(--color-fg-muted)]">
+          <Icon className="h-4 w-4" strokeWidth={1.75} />
+        </div>
+      </div>
+      <p className="mt-3 tabular font-mono font-semibold text-2xl text-[var(--color-fg)] tracking-tight">
+        {value}
+      </p>
     </div>
   );
 }

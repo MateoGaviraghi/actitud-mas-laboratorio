@@ -1,36 +1,98 @@
-import { Beaker, FileText, LayoutDashboard, Settings, Users } from 'lucide-react';
+'use client';
+
+import {
+  ClipboardList,
+  FlaskConical,
+  Home,
+  Settings,
+  ShieldCheck,
+  Stethoscope,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 import { cn } from '@/lib/cn';
 
-const navItems = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/ordenes', label: 'Órdenes', icon: FileText },
-  { href: '/pacientes', label: 'Pacientes', icon: Users },
-  { href: '/practicas', label: 'Prácticas', icon: Beaker },
-  { href: '/admin', label: 'Administración', icon: Settings },
-] as const;
+import type { AppRole } from '@/lib/auth/session';
 
-export function Sidebar() {
+type NavItem = { href: string; label: string; icon: typeof Home };
+
+const PRIMARY: NavItem[] = [
+  { href: '/', label: 'Inicio', icon: Home },
+  { href: '/ordenes', label: 'Órdenes', icon: ClipboardList },
+  { href: '/pacientes', label: 'Pacientes', icon: Users },
+  { href: '/medicos', label: 'Médicos', icon: Stethoscope },
+  { href: '/practicas', label: 'Prácticas', icon: FlaskConical },
+  { href: '/obras-sociales', label: 'Obras sociales', icon: ShieldCheck },
+  { href: '/reportes', label: 'Reportes', icon: TrendingUp },
+];
+
+const ADMIN: NavItem[] = [{ href: '/admin', label: 'Administración', icon: Settings }];
+
+export function Sidebar({ userRole }: { userRole: AppRole }) {
+  const pathname = usePathname();
+
   return (
-    <aside className="hidden w-60 shrink-0 border-border border-r bg-card md:flex md:flex-col">
-      <div className="flex h-14 items-center border-border border-b px-6">
-        <span className="font-semibold">Lab Bioquímico</span>
+    <aside className="hidden w-60 shrink-0 flex-col border-[var(--color-border)] border-r bg-[var(--color-bg-elevated)] md:flex">
+      <div className="flex h-14 items-center gap-2.5 border-[var(--color-border)] border-b px-5">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--color-border)] bg-white">
+          {/* biome-ignore lint/performance/noImgElement: lightweight logo, Image overkill */}
+          <img src="/lab-logo.jpg" alt="Actitud+" className="h-full w-full object-contain" />
+        </div>
+        <div className="leading-tight">
+          <p className="font-semibold text-[var(--color-fg)] text-sm">Actitud+</p>
+          <p className="text-[10px] text-[var(--color-fg-subtle)] uppercase tracking-wide">
+            Laboratorio · Santa Fe
+          </p>
+        </div>
       </div>
-      <nav className="flex-1 space-y-1 p-3">
-        {navItems.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={cn(
-              'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground',
-            )}
-          >
-            <item.icon className="h-4 w-4" />
-            {item.label}
-          </Link>
+
+      <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-4">
+        <p className="px-2 pb-1 font-medium text-[10px] text-[var(--color-fg-subtle)] uppercase tracking-wide">
+          Operación
+        </p>
+        {PRIMARY.map((item) => (
+          <NavLink key={item.href} item={item} pathname={pathname} />
         ))}
+        {userRole === 'admin' && (
+          <>
+            <p className="px-2 pt-4 pb-1 font-medium text-[10px] text-[var(--color-fg-subtle)] uppercase tracking-wide">
+              Sistema
+            </p>
+            {ADMIN.map((item) => (
+              <NavLink key={item.href} item={item} pathname={pathname} />
+            ))}
+          </>
+        )}
       </nav>
+
+      <div className="border-[var(--color-border)] border-t px-4 py-3">
+        <p className="text-[10px] text-[var(--color-fg-subtle)]">v0.1 · Phase 1</p>
+      </div>
     </aside>
+  );
+}
+
+function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
+  const Icon = item.icon;
+  const isActive =
+    item.href === '/'
+      ? pathname === '/'
+      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+  return (
+    <Link
+      href={item.href}
+      className={cn(
+        'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors',
+        isActive
+          ? 'bg-[var(--color-primary-soft)] font-medium text-[var(--color-primary-hover)]'
+          : 'text-[var(--color-fg-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-fg)]',
+      )}
+    >
+      <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />
+      <span className="truncate">{item.label}</span>
+    </Link>
   );
 }
