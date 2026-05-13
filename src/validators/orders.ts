@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { idSchema, orderOriginSchema } from './shared/primitives.js';
 
-export const orderCreateDraftSchema = z.object({
+export const orderCreateSchema = z.object({
   patientId: idSchema,
   insurerId: idSchema,
   insuranceAffiliateNumber: z.string().trim().max(50).optional(),
@@ -13,8 +13,11 @@ export const orderCreateDraftSchema = z.object({
   origin: orderOriginSchema,
   isUrgent: z.boolean().default(false),
   notes: z.string().trim().max(2000).optional(),
+  practiceIds: z.array(idSchema).default([]),
 });
 
+// Legacy aliases for any pre-existing call sites.
+export const orderCreateDraftSchema = orderCreateSchema;
 export const orderAddPracticesSchema = z.object({
   orderId: idSchema,
   lines: z
@@ -27,5 +30,6 @@ export const orderAddPracticesSchema = z.object({
     .min(1),
 });
 
+export type OrderCreateInput = z.infer<typeof orderCreateSchema>;
 export type OrderCreateDraftInput = z.infer<typeof orderCreateDraftSchema>;
 export type OrderAddPracticesInput = z.infer<typeof orderAddPracticesSchema>;
