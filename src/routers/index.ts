@@ -1,14 +1,18 @@
-import { router } from '@/trpc/init.js';
+import { router } from '@/trpc/init';
 
-import { ordersRouter } from './orders.js';
-import { patientsRouter } from './patients.js';
-import { practicesRouter } from './practices.js';
-import { reportsRouter } from './reports.js';
+import { doctorsRouter } from './doctors';
+import { insurersRouter } from './insurers';
+import { ordersRouter } from './orders';
+import { patientsRouter } from './patients';
+import { practicesRouter } from './practices';
+import { reportsRouter } from './reports';
 
 export const appRouter = router({
   patients: patientsRouter,
-  orders: ordersRouter,
+  doctors: doctorsRouter,
+  insurers: insurersRouter,
   practices: practicesRouter,
+  orders: ordersRouter,
   reports: reportsRouter,
 });
 

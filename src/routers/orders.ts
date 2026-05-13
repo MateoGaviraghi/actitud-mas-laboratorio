@@ -2,19 +2,56 @@ import { TRPCError } from '@trpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { idSchema, orderAddPracticesSchema, orderCreateDraftSchema } from '@lab/shared/validators';
+import {
+  idSchema,
+  orderAddPracticesSchema,
+  orderCreateDraftSchema,
+  orderStatusSchema,
+} from '@lab/shared/validators';
 
-import { order } from '@/db/schema/index.js';
-import { canTransition } from '@/domain/status/index.js';
-import { protectedProcedure, requireAction, router } from '@/trpc/init.js';
+import { getOrderById, getOrderLines, listOrders } from '@/db/queries/orders';
+import { order } from '@/db/schema/order';
+import { canTransition } from '@/domain/status';
+import { protectedProcedure, requireAction, router } from '@/trpc/init';
 
 export const ordersRouter = router({
+  list: protectedProcedure
+    .input(
+      z
+        .object({
+          limit: z.number().int().min(1).max(200).default(50),
+          status: z.array(orderStatusSchema).optional(),
+          insurerId: idSchema.optional(),
+          dateFrom: z.string().date().optional(),
+          dateTo: z.string().date().optional(),
+          search: z.string().trim().optional(),
+        })
+        .optional(),
+    )
+    .query(async ({ ctx, input }) => {
+      return listOrders(ctx.db, {
+        limit: input?.limit,
+        status: input?.status,
+        insurerId: input?.insurerId,
+        dateFrom: input?.dateFrom ? new Date(`${input.dateFrom}T00:00:00Z`) : undefined,
+        dateTo: input?.dateTo ? new Date(`${input.dateTo}T23:59:59Z`) : undefined,
+        search: input?.search,
+      });
+    }),
+
+  byId: protectedProcedure.input(z.object({ id: idSchema })).query(async ({ ctx, input }) => {
+    const detail = await getOrderById(ctx.db, input.id);
+    if (!detail) throw new TRPCError({ code: 'NOT_FOUND', message: 'Orden no encontrada' });
+    return detail;
+  }),
+
+  lines: protectedProcedure.input(z.object({ orderId: idSchema })).query(async ({ ctx, input }) => {
+    return getOrderLines(ctx.db, input.orderId);
+  }),
+
   createDraft: requireAction('order.create')
     .input(orderCreateDraftSchema)
     .mutation(async ({ ctx, input }) => {
-      // UB value lookup happens in Phase 1 when pricing engine is wired.
-      // For now we accept the order with ub_value_used = 0.00 so the row
-      // satisfies the NOT NULL constraint; pricing fills it in addPractices.
       const [row] = await ctx.db
         .insert(order)
         .values({
@@ -34,7 +71,7 @@ export const ordersRouter = router({
         .returning({ id: order.id, protocolNumber: order.protocolNumber });
 
       if (!row) {
-        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to create order' });
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Falló crear orden' });
       }
       return row;
     }),
@@ -42,7 +79,7 @@ export const ordersRouter = router({
   addPractices: requireAction('order.create')
     .input(orderAddPracticesSchema)
     .mutation(async () => {
-      throw new TRPCError({ code: 'NOT_IMPLEMENTED', message: 'addPractices: Phase 1' });
+      throw new TRPCError({ code: 'NOT_IMPLEMENTED', message: 'addPractices: Phase 1 (NBU grid)' });
     }),
 
   confirm: requireAction('order.confirm')
@@ -54,12 +91,12 @@ export const ordersRouter = router({
         .where(eq(order.id, input.orderId))
         .limit(1);
       if (!current) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Order not found' });
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Orden no encontrada' });
       }
       if (!canTransition(current.status, 'confirmada')) {
         throw new TRPCError({
           code: 'CONFLICT',
-          message: `Cannot transition ${current.status} → confirmada`,
+          message: `No se puede pasar de ${current.status} a confirmada`,
         });
       }
       await ctx.db
@@ -71,19 +108,15 @@ export const ordersRouter = router({
 
   cancel: requireAction('order.cancel')
     .input(z.object({ orderId: idSchema, reason: z.string().min(1).max(500) }))
-    .mutation(async () => {
-      throw new TRPCError({ code: 'NOT_IMPLEMENTED', message: 'cancel: Phase 1' });
-    }),
-
-  list: protectedProcedure
-    .input(
-      z.object({
-        status: z.array(z.string()).optional(),
-        limit: z.number().int().min(1).max(100).default(50),
-      }),
-    )
-    .query(async ({ ctx, input }) => {
-      const rows = await ctx.db.select().from(order).limit(input.limit);
-      return { items: rows };
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
+        .update(order)
+        .set({
+          status: 'anulada',
+          notes: input.reason,
+          updatedAt: new Date(),
+        })
+        .where(eq(order.id, input.orderId));
+      return { ok: true };
     }),
 });
