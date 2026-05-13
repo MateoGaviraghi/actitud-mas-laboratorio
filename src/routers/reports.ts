@@ -4,10 +4,22 @@ import { z } from 'zod';
 import { idSchema } from '@lab/shared/validators';
 
 import { getAdminClient } from '@/db/admin';
-import { getOrderById, getOrderLines, markOrderEmitted } from '@/db/queries/orders';
+import {
+  getOrderById,
+  getOrderLines,
+  markOrderEmitted,
+  setOrderPdfPath,
+} from '@/db/queries/orders';
 import { getResultsByOrder } from '@/db/queries/results';
 import { renderInformePdf } from '@/pdf/render';
 import { requireAction, router } from '@/trpc/init';
+
+const BUCKET = 'reports';
+
+function buildPdfPath(orderId: number, protocolNumber: number): string {
+  const fileName = `${String(protocolNumber).padStart(8, '0')}.pdf`;
+  return `${orderId}/${fileName}`;
+}
 
 export const reportsRouter = router({
   /**
@@ -52,10 +64,9 @@ export const reportsRouter = router({
       });
 
       const admin = getAdminClient();
-      const fileName = `${String(order.order.protocolNumber).padStart(8, '0')}.pdf`;
-      const path = `${order.order.id}/${fileName}`;
+      const path = buildPdfPath(order.order.id, order.order.protocolNumber);
       const { error: uploadErr } = await admin.storage
-        .from('reports')
+        .from(BUCKET)
         .upload(path, buffer, { contentType: 'application/pdf', upsert: true });
       if (uploadErr) {
         throw new TRPCError({
@@ -73,9 +84,15 @@ export const reportsRouter = router({
     }),
 
   /**
-   * Generate a signed URL for the stored PDF, scoped to TTL seconds. Used by
-   * any front button that needs to expose a direct link (auto-open in a new
-   * tab after emit, "Descargar PDF" once emitted).
+   * Generate a signed URL for the stored PDF, scoped to TTL seconds.
+   *
+   * Self-healing: if the order is `emitida` but the blob is missing from
+   * Storage (either `pdfReportPath` is null because the order was emitted
+   * before the bucket existed, or `createSignedUrl` returns an error because
+   * the file was deleted), we re-render the PDF from current DB state and
+   * upload it before returning the URL. `pdfReportIssuedAt` and
+   * `pdfReportSignedBy` are preserved — the audit trail for the original
+   * emit does not move.
    */
   signedUrl: requireAction('report.emit')
     .input(
@@ -89,19 +106,72 @@ export const reportsRouter = router({
       if (!order) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Orden no encontrada' });
       }
-      if (!order.order.pdfReportPath) {
+      if (order.order.status !== 'emitida') {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Aún no hay un PDF emitido' });
       }
+
       const admin = getAdminClient();
+
+      // Try the existing path first — the happy path that hits 99% of the time.
+      if (order.order.pdfReportPath) {
+        const { data, error } = await admin.storage
+          .from(BUCKET)
+          .createSignedUrl(order.order.pdfReportPath, input.ttlSeconds);
+        if (data && !error) {
+          return {
+            url: data.signedUrl,
+            expiresInSeconds: input.ttlSeconds,
+            regenerated: false,
+          };
+        }
+        // Fall through to regeneration — the row points at a blob that no
+        // longer exists in the bucket.
+      }
+
+      // Regenerate. The order is already 'emitida' so it cleared the
+      // measurable/measured validation at emit-time; we don't re-validate here.
+      const [lines, resultsRows] = await Promise.all([
+        getOrderLines(ctx.db, input.orderId),
+        getResultsByOrder(ctx.db, input.orderId),
+      ]);
+
+      const buffer = await renderInformePdf(ctx.db, {
+        order: order.order,
+        patient: order.patient,
+        insurer: order.insurer,
+        lines,
+        results: resultsRows,
+        signedBy: { name: ctx.session.email, role: ctx.session.role },
+      });
+
+      const path = buildPdfPath(order.order.id, order.order.protocolNumber);
+      const { error: uploadErr } = await admin.storage
+        .from(BUCKET)
+        .upload(path, buffer, { contentType: 'application/pdf', upsert: true });
+      if (uploadErr) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: `No pudimos regenerar el PDF: ${uploadErr.message}`,
+        });
+      }
+
+      if (path !== order.order.pdfReportPath) {
+        await setOrderPdfPath(ctx.db, input.orderId, path);
+      }
+
       const { data, error } = await admin.storage
-        .from('reports')
-        .createSignedUrl(order.order.pdfReportPath, input.ttlSeconds);
+        .from(BUCKET)
+        .createSignedUrl(path, input.ttlSeconds);
       if (error || !data) {
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
           message: 'No se pudo generar el enlace',
         });
       }
-      return { url: data.signedUrl, expiresInSeconds: input.ttlSeconds };
+      return {
+        url: data.signedUrl,
+        expiresInSeconds: input.ttlSeconds,
+        regenerated: true,
+      };
     }),
 });

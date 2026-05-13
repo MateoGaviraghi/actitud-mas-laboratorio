@@ -259,6 +259,20 @@ export async function markOrderEmitted(
   return row;
 }
 
+/**
+ * Update only the storage path for a re-rendered PDF. Used by the
+ * self-healing `reports.signedUrl` flow when the original blob is gone
+ * (order emitted before the bucket existed, manual deletion, etc).
+ * Preserves `pdfReportIssuedAt` and `pdfReportSignedBy` — the audit trail
+ * for the original emit must not move.
+ */
+export async function setOrderPdfPath(db: Db, id: number, path: string): Promise<void> {
+  await db
+    .update(order)
+    .set({ pdfReportPath: path, updatedAt: new Date() })
+    .where(eq(order.id, id));
+}
+
 export async function markOrderResultsLoaded(db: Db, id: number): Promise<Order> {
   const [row] = await db
     .update(order)
