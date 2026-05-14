@@ -298,40 +298,44 @@ git push -u origin feat/lo-que-hago
 
 ## 8. Configuración de hosting (referencia)
 
-> Todo el proyecto está hosteado en **Vercel** (dos proyectos separados apuntando al mismo monorepo). Documentado por si hay que reconfigurar.
+> El proyecto está hosteado en **dos providers**: front en Vercel, back en Railway. Combinación pensada para usar lo mejor de cada uno: Vercel es óptimo para Next.js (SSR, edge, preview deployments) y Railway corre el back como proceso permanente (cero cold starts).
 
-### Vercel — proyecto `actitud-front`
+### Vercel (front)
 
 - **Repo:** `MateoGaviraghi/actitud-mas-laboratorio`
 - **Root Directory:** `apps/front`
 - **Framework Preset:** Next.js (detectado automáticamente)
 - **Install / Build Command:** los toma de `apps/front/vercel.json` (corre `cd ../.. && pnpm install` para resolver el workspace)
 - **Variables (Production / Preview / Development):**
-  - `NEXT_PUBLIC_API_URL` → URL pública del back (proyecto `actitud-back`)
+  - `NEXT_PUBLIC_API_URL` → URL pública del back en Railway
   - `NEXT_PUBLIC_SUPABASE_URL`
   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
   - `NEXT_PUBLIC_POSTHOG_KEY` (opcional)
   - `NEXT_PUBLIC_SENTRY_DSN` (opcional)
 
-### Vercel — proyecto `actitud-back`
+### Railway (back)
 
-- **Repo:** mismo `MateoGaviraghi/actitud-mas-laboratorio` (un repo, dos proyectos Vercel)
-- **Root Directory:** `apps/back`
-- **Framework Preset:** Other (no Next.js)
-- **Build:** lo maneja `apps/back/vercel.json`. `api/index.ts` se compila como Vercel Function en runtime Node.
-- **Rewrites:** todo el tráfico se reescribe a `/api` (handler único Hono).
-- **Variables (Production / Preview / Development):**
+- **Repo:** mismo `MateoGaviraghi/actitud-mas-laboratorio` (Railway clona el monorepo entero)
+- **Root Directory:** `/` (raíz del monorepo, vacío o `/`)
+- **Builder:** Dockerfile
+- **Dockerfile Path:** `apps/back/Dockerfile`
+- **Healthcheck Path:** `/healthz` (timeout 30s)
+- **Variables:**
+  - `NODE_ENV=production`
   - `DATABASE_URL`
   - `SUPABASE_URL`
   - `SUPABASE_ANON_KEY`
   - `SUPABASE_SERVICE_ROLE_KEY`
-  - `SUPABASE_JWT_SECRET`
-  - `CORS_ALLOWED_ORIGINS` (incluí el dominio del front: `https://actitud-front.vercel.app` + tu dominio propio si tenés)
+  - `SUPABASE_JWT_SECRET` (puede ir vacío)
+  - `CORS_ALLOWED_ORIGINS` (incluí el dominio del front en Vercel: `http://localhost:3000,https://actitud-front.vercel.app,...`)
+  - `RESEND_API_KEY` (opcional)
+  - `SENTRY_DSN`, `AXIOM_TOKEN`, `AXIOM_DATASET` (opcionales)
 
 ### Migrar a otro provider (futuro)
 
-El back es Hono, vendor-neutral. Para mover de Vercel a Railway/Fly/AWS:
-- Reusar `src/main.ts` (entry de Node con `serve()` de `@hono/node-server`) en lugar de `api/index.ts`.
+El back es Hono, vendor-neutral. Para mover de Railway a Vercel/Fly/AWS:
+- Para Vercel serverless: usar `hono/vercel` adapter en un nuevo `api/index.ts` que wrapee `src/app.ts`.
+- Para Fly / AWS / cualquier Node permanente: ya está hecho — `src/main.ts` usa `@hono/node-server`.
 - Cambio total: ~5 líneas. La lógica de negocio no se toca.
 
 ---
