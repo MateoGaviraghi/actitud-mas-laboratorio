@@ -45,6 +45,7 @@ COPY --from=build /workspace/apps/back/dist ./apps/back/dist
 COPY --from=build /workspace/apps/back/package.json ./apps/back/package.json
 COPY --from=build /workspace/packages/shared/dist ./packages/shared/dist
 COPY --from=build /workspace/packages/shared/package.json ./packages/shared/package.json
+COPY --from=build /workspace/packages/shared/node_modules ./packages/shared/node_modules
 COPY --from=build /workspace/package.json ./package.json
 COPY --from=build /workspace/pnpm-workspace.yaml ./pnpm-workspace.yaml
 EXPOSE 4000
