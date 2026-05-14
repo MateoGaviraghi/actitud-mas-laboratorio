@@ -6,6 +6,8 @@ Clinical laboratory management system — **frontend** (Next.js 15). Companion r
 - [`lab-shared`](../lab-shared) — shared Zod schemas, types, constants
 
 > The full project spec lives in [`lab-back/docs/`](../lab-back/docs).
+>
+> **¿Sos un dev nuevo en el proyecto?** Leé primero [`lab-back/docs/12-COLLABORATING.md`](https://github.com/MateoGaviraghi/lab-back/blob/main/docs/12-COLLABORATING.md) — onboarding completo (setup local, env vars, workflow de git, casos típicos).
 
 ## Stack
 
