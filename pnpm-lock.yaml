@@ -15,8 +15,8 @@ importers:
         specifier: 0.3.4
         version: 0.3.4(@trpc/server@11.0.0-rc.682(typescript@5.7.2))(hono@4.6.16)
       '@lab/shared':
-        specifier: file:../lab-shared
-        version: file:../lab-shared
+        specifier: npm:@mateogaviraghi/lab-shared@^0.1.0
+        version: '@mateogaviraghi/lab-shared@0.1.1'
       '@react-pdf/renderer':
         specifier: 4.1.6
         version: 4.1.6(react@19.0.0)
@@ -892,8 +892,8 @@ packages:
   '@jridgewell/sourcemap-codec@1.5.5':
     resolution: {integrity: sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og==}
 
-  '@lab/shared@file:../lab-shared':
-    resolution: {directory: ../lab-shared, type: directory}
+  '@mateogaviraghi/lab-shared@0.1.1':
+    resolution: {integrity: sha512-kDDST9UvBQdglA9wJ7GeX+OdzXRVEFLW3xZXXTCmLo3kNbC+5FKf9Tqj7cVoZFjiUXlPvTSKHTYPeAOVai1mFA==, tarball: https://npm.pkg.github.com/download/@mateogaviraghi/lab-shared/0.1.1/f1fe1aefd0e0eec6e8db4339385921390796d318}
 
   '@noble/ciphers@1.3.0':
     resolution: {integrity: sha512-2I0gnIVPtfnMw9ee9h1dJG7tp81+8Ob3OJb3Mv37rx5L40/b0i7djjCVvGOVqc9AEIQyvyu1i6ypKdFw8R8gQw==}
@@ -2368,7 +2368,7 @@ snapshots:
 
   '@jridgewell/sourcemap-codec@1.5.5': {}
 
-  '@lab/shared@file:../lab-shared':
+  '@mateogaviraghi/lab-shared@0.1.1':
     dependencies:
       zod: 3.24.1
 

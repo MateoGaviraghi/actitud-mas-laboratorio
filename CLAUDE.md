@@ -18,11 +18,22 @@ Desktop/
 ```
 
 Dependency direction:
-- `lab-back` and `lab-front` both depend on `lab-shared` (via `file:../lab-shared` in dev).
+- `lab-back` and `lab-front` both depend on `lab-shared` via **GitHub Packages registry** (`@mateogaviraghi/lab-shared`, aliased to `@lab/shared` in `package.json`).
 - `lab-front` calls `lab-back` over HTTP/tRPC.
 - `lab-shared` depends on no one.
 
 See [`docs/02-STACK.md`](./docs/02-STACK.md) ADR-011 for the rationale.
+
+## ⚠️ REGLA ESTRICTA — `@lab/shared` viene del registry, NO del filesystem
+
+> **No reviertas esto a `file:../lab-shared` jamás.** Rompe Docker, Railway, Vercel y a cualquier otro dev.
+
+- `lab-shared` se publica automáticamente a **GitHub Packages** en cada push a `main` (workflow `Publish to GitHub Packages`). Cada publish bumpea patch automático.
+- `lab-back` y `lab-front` lo declaran como `"@lab/shared": "npm:@mateogaviraghi/lab-shared@^0.1.0"` — alias `npm:` que mantiene los imports `from '@lab/shared/...'` intactos.
+- Para `pnpm install` funciona necesitás un **`NPM_TOKEN`** (PAT con scope `read:packages`).
+- Cuando cambies algo en `lab-shared`, después corré `pnpm update @lab/shared` en este repo y en `lab-front`, y commiteá el `pnpm-lock.yaml` actualizado.
+
+Setup completo en `README.md` (sección "REGLA ESTRICTA"). Railway necesita `NPM_TOKEN` como **build arg**, Vercel como **env var del proyecto**.
 
 ## Where Things Live
 

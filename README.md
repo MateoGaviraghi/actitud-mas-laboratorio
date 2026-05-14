@@ -17,22 +17,83 @@ See [`docs/02-STACK.md`](./docs/02-STACK.md) for full rationale and ADRs.
 
 - Node ≥ 20.11.0
 - pnpm ≥ 9.0.0 (`corepack enable`)
-- `lab-shared` cloned as a sibling directory (`../lab-shared`)
+- **`NPM_TOKEN` env var** with `read:packages` scope (ver "REGLA ESTRICTA" abajo)
+
+> **Ya no hace falta clonar `lab-shared`.** Se baja del registry de GitHub Packages.
 
 ## Commands
 
 ```bash
-pnpm install            # install deps (resolves @lab/shared from ../lab-shared)
-pnpm dev                # tsx watch src/main.ts → http://localhost:4000
-pnpm build              # tsc → dist/
-pnpm start              # node dist/main.js
+export NPM_TOKEN=ghp_xxxxx   # token de GitHub con scope read:packages
+pnpm install                 # baja @lab/shared del registry privado
+pnpm dev                     # tsx watch src/main.ts → http://localhost:4000
+pnpm build                   # tsc → dist/
+pnpm start                   # node dist/main.js
 pnpm typecheck
 pnpm lint
-pnpm test               # vitest
-pnpm db:generate        # drizzle-kit generate
-pnpm db:push            # apply schema to local DB
-pnpm db:studio          # drizzle studio
+pnpm test                    # vitest
+pnpm db:generate             # drizzle-kit generate
+pnpm db:push                 # apply schema to local DB
+pnpm db:studio               # drizzle studio
 ```
+
+---
+
+## ⚠️ REGLA ESTRICTA — Cómo trabajar con `@lab/shared`
+
+> Estas reglas son **OBLIGATORIAS**. Si no las seguís, vas a romper `pnpm install`, los deploys o la sincronización de schemas entre back y front.
+
+### Regla 1 — El paquete viene del registry, no del filesystem
+
+`package.json` declara:
+
+```json
+"@lab/shared": "npm:@mateogaviraghi/lab-shared@^0.1.0"
+```
+
+Eso significa **alias**: el código sigue importando `from '@lab/shared/...'`, pero pnpm resuelve el paquete real desde `@mateogaviraghi/lab-shared` en **GitHub Packages** (`https://npm.pkg.github.com`).
+
+**Nunca vuelvas a `file:../lab-shared`.** Rompe el Dockerfile, rompe Vercel, rompe Railway, rompe a tus colegas.
+
+### Regla 2 — Necesitás un `NPM_TOKEN`
+
+GitHub Packages es un registry privado. Para `pnpm install`:
+
+1. Crear un token en https://github.com/settings/tokens → "Generate new token (classic)".
+2. Scopes: **solo `read:packages`** (mínimo necesario para leer).
+3. Exportar en tu shell:
+   ```bash
+   export NPM_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   ```
+   O agregar a `~/.npmrc`:
+   ```
+   //npm.pkg.github.com/:_authToken=ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   ```
+4. **Recién entonces** corré `pnpm install`.
+
+Sin el token, vas a ver: `401 Unauthorized – GET https://npm.pkg.github.com/@mateogaviraghi/lab-shared`.
+
+### Regla 3 — Cuando `lab-shared` cambia, actualizalo acá
+
+Si pusheaste cambios al repo `lab-shared`, su workflow auto-publica una nueva versión (0.1.X+1). Para traerla acá:
+
+```bash
+pnpm update @lab/shared
+git add package.json pnpm-lock.yaml
+git commit -m "chore: bump @lab/shared"
+```
+
+Si no hacés `pnpm update`, este repo se queda con la versión vieja y empiezan a desincronizarse los schemas.
+
+### Regla 4 — Deploy (Railway)
+
+Railway necesita `NPM_TOKEN` como **build arg**:
+
+1. Railway dashboard → Service → Settings → Variables.
+2. Agregar `NPM_TOKEN` con el valor del PAT.
+3. Marcarla como **"Available at build time"** (el Dockerfile la consume vía `ARG NPM_TOKEN`).
+
+Si te olvidás de marcarla a build time, el build falla con `401 Unauthorized` y el deploy se cae.
 
 ## Environment
 
