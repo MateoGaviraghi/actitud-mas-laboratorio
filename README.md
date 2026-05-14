@@ -6,6 +6,8 @@ Clinical laboratory management system — **backend** (API server). Companion re
 - [`lab-shared`](../lab-shared) — Zod schemas, TS types, constants
 
 > The full project spec lives in [`docs/`](./docs). Start with [`CLAUDE.md`](./CLAUDE.md).
+>
+> **¿Sos un dev nuevo en el proyecto?** Leé primero [`docs/12-COLLABORATING.md`](./docs/12-COLLABORATING.md) — tiene el onboarding completo (setup local, env vars, workflow de git, casos típicos).
 
 ## Stack
 

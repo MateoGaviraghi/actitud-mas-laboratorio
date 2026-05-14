@@ -51,6 +51,7 @@ Setup completo en `README.md` (sección "REGLA ESTRICTA"). Railway necesita `NPM
 | Coding conventions and do's/don'ts | [`docs/09-RULES.md`](./docs/09-RULES.md) |
 | Open gaps, decisions, gotchas | [`docs/10-MEMORY.md`](./docs/10-MEMORY.md) |
 | Phased plan and milestones | [`docs/11-ROADMAP.md`](./docs/11-ROADMAP.md) |
+| **Team onboarding, git workflow, env setup** | [`docs/12-COLLABORATING.md`](./docs/12-COLLABORATING.md) |
 
 ## Hard Constraints (do not violate)
 
