@@ -1,6 +1,7 @@
-import { Settings, ShieldCheck } from 'lucide-react';
+import { Plus, Settings, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 
+import { InsurerRowActions } from '@/components/domain/insurer-row-actions';
 import { MoneyDisplay } from '@/components/domain/money-display';
 import { EmptyState } from '@/components/layout/empty-state';
 import { PageHeader } from '@/components/layout/page-header';
@@ -30,19 +31,29 @@ export default async function InsurersPage() {
     validFrom: string | null;
   }>;
 
+  const isAdmin = user?.role === 'admin';
+
   return (
     <>
       <PageHeader
         title="Obras sociales"
         description="Listado de obras sociales y valor de UB vigente."
         actions={
-          user?.role === 'admin' && (
-            <Button asChild variant="outline">
-              <Link href="/admin/valor-ub">
-                <Settings className="h-4 w-4" />
-                Administrar UB
-              </Link>
-            </Button>
+          isAdmin && (
+            <div className="flex items-center gap-2">
+              <Button asChild variant="outline">
+                <Link href="/admin/valor-ub">
+                  <Settings className="h-4 w-4" />
+                  Administrar UB
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link href="/obras-sociales/nueva">
+                  <Plus className="h-4 w-4" />
+                  Nueva
+                </Link>
+              </Button>
+            </div>
           )
         }
       />
@@ -65,6 +76,7 @@ export default async function InsurersPage() {
                 <th className="px-5 py-2.5 text-right font-medium">UB vigente</th>
                 <th className="px-5 py-2.5 text-left font-medium">Vigente desde</th>
                 <th className="px-5 py-2.5 text-center font-medium">Auth</th>
+                {isAdmin && <th className="px-5 py-2.5 text-right font-medium">Acciones</th>}
               </tr>
             </thead>
             <tbody>
@@ -96,6 +108,18 @@ export default async function InsurersPage() {
                       <span className="text-[var(--color-fg-subtle)]">—</span>
                     )}
                   </td>
+                  {isAdmin && (
+                    <td className="px-5 py-3 text-right">
+                      <InsurerRowActions
+                        insurer={{
+                          insurerId: r.insurerId,
+                          insurerCode: r.insurerCode,
+                          insurerName: r.insurerName,
+                          requiresAuthorization: r.requiresAuthorization,
+                        }}
+                      />
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

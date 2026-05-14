@@ -64,12 +64,6 @@ export default async function AdminPage() {
         ))}
       </div>
 
-      <div className="mt-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-elevated)] p-5 shadow-[var(--shadow-xs)]">
-        <p className="text-[var(--color-fg-muted)] text-sm">
-          Las subpáginas (usuarios, valor-ub, config-lab) están en Phase 1.5. Los procedures del
-          back todavía no se conectan acá.
-        </p>
-      </div>
     </>
   );
 }

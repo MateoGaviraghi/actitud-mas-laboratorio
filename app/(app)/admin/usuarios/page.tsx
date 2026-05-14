@@ -1,16 +1,33 @@
-import { ChevronLeft, Construction } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { EmptyState } from '@/components/layout/empty-state';
 import { PageHeader } from '@/components/layout/page-header';
 import { getSessionUser } from '@/lib/auth/session';
+import { getServerTrpc } from '@/lib/trpc-server';
+
+import { UsersTable } from './users-table';
 
 export const dynamic = 'force-dynamic';
+
+export type AdminUserRow = {
+  id: string;
+  email: string;
+  role: 'admin' | 'recepcion' | 'bioquimico' | null;
+  displayName: string | null;
+  matricula: string | null;
+  active: boolean;
+  createdAt: string;
+  lastSignInAt: string | null;
+};
 
 export default async function AdminUsersPage() {
   const me = await getSessionUser();
   if (me?.role !== 'admin') redirect('/');
+
+  const trpc = await getServerTrpc();
+  // biome-ignore lint/suspicious/noExplicitAny: vanilla client typing pending
+  const users = (await (trpc as any).users.list.query()) as AdminUserRow[];
 
   return (
     <>
@@ -25,15 +42,10 @@ export default async function AdminUsersPage() {
           </Link>
         }
         title="Usuarios"
-        description="Invitar y administrar cuentas del sistema."
+        description={`${users.length} cuentas registradas. Solo los administradores pueden invitar y modificar roles.`}
       />
-      <section className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-xs)]">
-        <EmptyState
-          icon={Construction}
-          title="En construcción (Phase 1.5)"
-          description="La gestión de usuarios (invitar, asignar roles, desactivar) está en el roadmap de Phase 1.5. Mientras tanto se gestiona desde el dashboard de Supabase."
-        />
-      </section>
+
+      <UsersTable users={users} currentUserId={me.id} />
     </>
   );
 }

@@ -1,16 +1,31 @@
-import { ChevronLeft, Construction } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { EmptyState } from '@/components/layout/empty-state';
 import { PageHeader } from '@/components/layout/page-header';
 import { getSessionUser } from '@/lib/auth/session';
+import { getServerTrpc } from '@/lib/trpc-server';
+
+import { UbEditor } from './ub-editor';
 
 export const dynamic = 'force-dynamic';
+
+export type UbRow = {
+  insurerId: number;
+  insurerCode: string;
+  insurerName: string;
+  requiresAuthorization: boolean;
+  currentValue: string | null;
+  validFrom: string | null;
+};
 
 export default async function AdminUbPage() {
   const me = await getSessionUser();
   if (me?.role !== 'admin') redirect('/');
+
+  const trpc = await getServerTrpc();
+  // biome-ignore lint/suspicious/noExplicitAny: vanilla client typing pending
+  const rows = (await (trpc as any).insurers.listWithCurrentUb.query()) as UbRow[];
 
   return (
     <>
@@ -25,15 +40,10 @@ export default async function AdminUbPage() {
           </Link>
         }
         title="Valor de UB"
-        description="Actualizar el valor de la Unidad Bioquímica por obra social."
+        description="Actualizar el valor de la Unidad Bioquímica por obra social. Cada actualización cierra el período anterior y abre uno nuevo con la fecha de vigencia que indiques. Las órdenes existentes no se recalculan."
       />
-      <section className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-xs)]">
-        <EmptyState
-          icon={Construction}
-          title="En construcción (Phase 1.5)"
-          description="La edición de valores UB está en el roadmap de Phase 1.5. Por ahora podés ver los vigentes en /obras-sociales y editarlos directamente en Supabase."
-        />
-      </section>
+
+      <UbEditor rows={rows} />
     </>
   );
 }
