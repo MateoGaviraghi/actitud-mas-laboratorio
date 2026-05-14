@@ -9,6 +9,8 @@ export type Action =
   | 'result.upsert'
   | 'report.emit'
   | 'ub.update'
+  | 'insurer.manage'
+  | 'lab.update'
   | 'user.manage';
 
 const MATRIX: Readonly<Record<Action, ReadonlyArray<UserRole>>> = {
@@ -20,6 +22,8 @@ const MATRIX: Readonly<Record<Action, ReadonlyArray<UserRole>>> = {
   'result.upsert': ['admin', 'bioquimico'],
   'report.emit': ['admin', 'bioquimico'],
   'ub.update': ['admin'],
+  'insurer.manage': ['admin'],
+  'lab.update': ['admin'],
   'user.manage': ['admin'],
 };
 
