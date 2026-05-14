@@ -41,6 +41,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /workspace/node_modules ./node_modules
 COPY --from=build /workspace/apps/back/node_modules ./apps/back/node_modules
+COPY --from=build /workspace/packages/shared/node_modules ./packages/shared/node_modules
 COPY --from=build /workspace/apps/back/dist ./apps/back/dist
 COPY --from=build /workspace/apps/back/package.json ./apps/back/package.json
 COPY --from=build /workspace/packages/shared/dist ./packages/shared/dist
