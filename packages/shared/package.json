@@ -1,7 +1,8 @@
 {
-  "name": "@mateogaviraghi/lab-shared",
+  "name": "@lab/shared",
   "version": "0.1.1",
-  "description": "Shared Zod schemas, TypeScript types, and constants for lab-back and lab-front.",
+  "private": true,
+  "description": "Shared Zod schemas, TypeScript types, and constants for @actitud/back and @actitud/front.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -27,21 +28,7 @@
       "import": "./dist/constants/index.js"
     }
   },
-  "files": [
-    "dist"
-  ],
-  "publishConfig": {
-    "registry": "https://npm.pkg.github.com",
-    "access": "restricted"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/MateoGaviraghi/lab-shared.git"
-  },
-  "homepage": "https://github.com/MateoGaviraghi/lab-shared#readme",
-  "bugs": {
-    "url": "https://github.com/MateoGaviraghi/lab-shared/issues"
-  },
+  "files": ["dist"],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch",

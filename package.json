@@ -1,0 +1,21 @@
+{
+  "name": "actitud-mas-laboratorio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lab Bioquímico Actitud+ — monorepo (back + front + shared).",
+  "type": "module",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=20.11.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "back:dev": "pnpm --filter @actitud/back dev",
+    "front:dev": "pnpm --filter @actitud/front dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "clean": "pnpm -r clean"
+  }
+}

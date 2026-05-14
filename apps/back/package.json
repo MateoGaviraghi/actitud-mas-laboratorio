@@ -1,5 +1,5 @@
 {
-  "name": "lab-back",
+  "name": "@actitud/back",
   "version": "0.0.1",
   "private": true,
   "description": "Lab Bioquímico — API server (Hono + tRPC + Drizzle).",
@@ -26,7 +26,7 @@
   "dependencies": {
     "@hono/node-server": "1.13.7",
     "@hono/trpc-server": "0.3.4",
-    "@lab/shared": "npm:@mateogaviraghi/lab-shared@^0.1.0",
+    "@lab/shared": "workspace:*",
     "@react-pdf/renderer": "4.1.6",
     "@supabase/supabase-js": "2.47.10",
     "@trpc/server": "11.0.0-rc.682",

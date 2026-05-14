@@ -1,39 +1,38 @@
-# CLAUDE.md — Builder Agent Instructions (lab-back)
+# CLAUDE.md — Builder Agent Instructions (@actitud/back)
 
 > Compact pointer to the spec. Read this first; consult the numbered docs as needed.
 
 ## Project
 
-**Lab Bioquímico** — web-based clinical laboratory management system for a new lab in Santa Fe, Argentina. NBU-based pricing, IAPOS + private workflows, signed PDF reports.
+**Lab Bioquímico Actitud+** — web-based clinical laboratory management system for a new lab in Santa Fe, Argentina. NBU-based pricing, IAPOS + private workflows, signed PDF reports.
 
-## Repository Layout (three repos)
+## Repository Layout (monorepo)
 
-This is the **backend** repo. The project is split across three sibling repos:
+This is the **back workspace** of the monorepo `actitud-mas-laboratorio`:
 
 ```
-Desktop/
-├── lab-back/                     ← THIS REPO. Hono + tRPC + Drizzle. Source of truth for API + schema + docs.
-├── lab-front/                    ← Next.js 15 admin UI. Consumes lab-back via tRPC.
-└── lab-shared/                   ← Zod schemas, TS types, constants. Imported by both.
+actitud-mas-laboratorio/
+├── apps/
+│   ├── back/                  ← THIS WORKSPACE. Hono + tRPC + Drizzle.
+│   └── front/                 ← Next.js 16 admin UI. Consumes back via tRPC.
+└── packages/
+    └── shared/                ← Zod schemas, TS types, constants. Imported by both apps.
 ```
 
 Dependency direction:
-- `lab-back` and `lab-front` both depend on `lab-shared` via **GitHub Packages registry** (`@mateogaviraghi/lab-shared`, aliased to `@lab/shared` in `package.json`).
-- `lab-front` calls `lab-back` over HTTP/tRPC.
-- `lab-shared` depends on no one.
+- `@actitud/back` and `@actitud/front` both depend on `@lab/shared` (the package in `packages/shared`) via **pnpm workspace protocol** (`workspace:*`).
+- `@actitud/front` calls `@actitud/back` over HTTP/tRPC.
+- `@lab/shared` depends on no one.
 
-See [`docs/02-STACK.md`](./docs/02-STACK.md) ADR-011 for the rationale.
+See [`docs/02-STACK.md`](./docs/02-STACK.md) ADR-011 for the original rationale (the project started as three repos and was merged into a monorepo).
 
-## ⚠️ REGLA ESTRICTA — `@lab/shared` viene del registry, NO del filesystem
+## How `@lab/shared` works
 
-> **No reviertas esto a `file:../lab-shared` jamás.** Rompe Docker, Railway, Vercel y a cualquier otro dev.
+The package is **co-located** in `packages/shared/`. Both consumers reference it with `"@lab/shared": "workspace:*"` in their `package.json`. pnpm symlinks the workspace folder into `node_modules` of each consumer at install time.
 
-- `lab-shared` se publica automáticamente a **GitHub Packages** en cada push a `main` (workflow `Publish to GitHub Packages`). Cada publish bumpea patch automático.
-- `lab-back` y `lab-front` lo declaran como `"@lab/shared": "npm:@mateogaviraghi/lab-shared@^0.1.0"` — alias `npm:` que mantiene los imports `from '@lab/shared/...'` intactos.
-- Para `pnpm install` funciona necesitás un **`NPM_TOKEN`** (PAT con scope `read:packages`).
-- Cuando cambies algo en `lab-shared`, después corré `pnpm update @lab/shared` en este repo y en `lab-front`, y commiteá el `pnpm-lock.yaml` actualizado.
+**A change in `packages/shared/src/...` is visible immediately** in back and front — no publish, no `pnpm update`, no version bumps. The cost is that you must have the monorepo checked out (which is the default; there is no other way to work).
 
-Setup completo en `README.md` (sección "REGLA ESTRICTA"). Railway necesita `NPM_TOKEN` como **build arg**, Vercel como **env var del proyecto**.
+If you ever consider splitting `@lab/shared` back out into its own package on a registry, see the git history before mid-2026 — we tried that and it added complexity not worth it for a 2–3 dev team.
 
 ## Where Things Live
 
