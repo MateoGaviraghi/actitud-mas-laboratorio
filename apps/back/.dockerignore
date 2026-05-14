@@ -1,0 +1,11 @@
+node_modules
+dist
+.turbo
+coverage
+.git
+.github
+.env
+.env.local
+*.log
+docs
+_introspect

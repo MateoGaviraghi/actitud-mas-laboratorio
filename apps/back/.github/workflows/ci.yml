@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  ci:
+    name: lint · typecheck · test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: lab-back
+    steps:
+      - name: Checkout lab-back
+        uses: actions/checkout@v4
+        with:
+          path: lab-back
+
+      - name: Checkout lab-shared
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/lab-shared
+          path: lab-shared
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: lab-back/pnpm-lock.yaml
+
+      - name: Build lab-shared
+        working-directory: lab-shared
+        run: pnpm install --frozen-lockfile && pnpm build
+
+      - name: Install lab-back deps
+        run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
