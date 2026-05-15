@@ -1,0 +1,387 @@
+================================================================================
+LAB BIOQUIMICO PLATFORM — Guia de Onboarding
+================================================================================
+
+Bienvenido. Este documento te lleva paso a paso desde cero hasta tener el
+proyecto corriendo en tu PC y saber como trabajar sin romper nada.
+
+LEELO ENTERO antes de tocar el codigo. Te ahorra 2 horas de problemas.
+
+
+================================================================================
+1. ¿QUE ES ESTO?
+================================================================================
+
+Sistema de gestion de laboratorio bioquimico. Es un MONOREPO (un solo repo
+con todo adentro):
+
+  lab-bioquimico-platform/
+  ├── apps/
+  │   ├── back/         (API: Hono + tRPC + Drizzle + Supabase)
+  │   └── front/        (UI: Next.js 16 + Tailwind v4)
+  └── packages/
+      └── shared/       (Zod schemas compartidos entre back y front)
+
+
+================================================================================
+2. SETUP INICIAL (UNA SOLA VEZ)
+================================================================================
+
+2.1) Pre-requisitos
+-------------------
+
+Tene instalado en tu PC:
+
+  - Node.js 20.11 o superior         https://nodejs.org
+  - Git                              https://git-scm.com
+  - VS Code (recomendado)            https://code.visualstudio.com
+
+Despues de instalar Node, abri PowerShell y corre:
+
+  corepack enable
+  corepack prepare pnpm@9.15.4 --activate
+
+Eso te instala pnpm (el gestor de paquetes que usamos).
+
+Verifica:
+
+  node --version    (tiene que decir v20.11.0 o mayor)
+  pnpm --version    (tiene que decir 9.15.4)
+
+
+2.2) Configurar git
+-------------------
+
+  git config --global user.name "Tu Nombre"
+  git config --global user.email "tu-mail@gmail.com"
+
+
+2.3) Pedir acceso a los servicios
+---------------------------------
+
+Necesitas que Mateo te de acceso a:
+
+  - GitHub repo:    https://github.com/MateoGaviraghi/lab-bioquimico-platform
+                    (te tiene que agregar como "collaborator" con rol Write)
+  - Supabase:       el proyecto donde vive la base de datos
+                    (te tiene que invitar al team)
+  - Vercel:         hosting del front
+                    (opcional, solo si vas a tocar deploys)
+  - Railway:        hosting del back
+                    (opcional)
+
+Cuando aceptes los accesos por email, ya podes seguir.
+
+
+2.4) Clonar el repo
+-------------------
+
+Abri PowerShell y corre:
+
+  cd ~/Desktop
+  git clone https://github.com/MateoGaviraghi/lab-bioquimico-platform.git
+  cd lab-bioquimico-platform
+  pnpm install
+
+El "pnpm install" tarda ~30 segundos. Va a instalar todas las dependencias
+del back, del front y de shared en un solo paso.
+
+
+2.5) Configurar variables de entorno
+------------------------------------
+
+Necesitas DOS archivos .env (uno para back, otro para front). Los valores
+te los va a pasar Mateo por chat privado (no van en el repo por seguridad).
+
+CREA EL ARCHIVO: apps/back/.env
+Pega adentro lo que te pasa Mateo. Tiene este shape:
+
+  NODE_ENV=development
+  PORT=4000
+  DATABASE_URL=postgresql://...
+  SUPABASE_URL=https://....supabase.co
+  SUPABASE_ANON_KEY=eyJ...
+  SUPABASE_SERVICE_ROLE_KEY=eyJ...
+  SUPABASE_JWT_SECRET=
+  CORS_ALLOWED_ORIGINS=http://localhost:3000,...
+
+CREA EL ARCHIVO: apps/front/.env.local
+Pega adentro lo que te pasa Mateo. Tiene este shape:
+
+  NEXT_PUBLIC_API_URL=http://localhost:4000
+  NEXT_PUBLIC_APP_URL=http://localhost:3000
+  NEXT_PUBLIC_SUPABASE_URL=https://....supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+
+IMPORTANTE: estos archivos NUNCA se commitean (estan en .gitignore).
+Cada dev tiene los suyos en su PC.
+
+
+2.6) Verificar que todo arranca
+-------------------------------
+
+Abri DOS terminales en VS Code (o dos PowerShell), ambos en la carpeta del
+proyecto. En la primera:
+
+  pnpm back:dev
+
+Tiene que decir "@lab/back listening on http://localhost:4000".
+Abri http://localhost:4000/healthz en el browser, tiene que responder
+algo como {"ok":true,"time":"..."}.
+
+En la segunda terminal:
+
+  pnpm front:dev
+
+Tiene que decir "Ready in X seconds" y dar http://localhost:3000.
+Abri eso en el browser, tiene que aparecer la pagina de login.
+
+Si llegaste aca, ESTAS LISTO PARA TRABAJAR.
+
+
+================================================================================
+3. EL DIA A DIA — RUTINA TIPICA
+================================================================================
+
+3.1) Empezar a trabajar (cada vez que abris el proyecto)
+--------------------------------------------------------
+
+Siempre, al inicio de una sesion:
+
+  cd ~/Desktop/lab-bioquimico-platform
+  git checkout main
+  git pull origin main
+
+Esto baja lo ultimo que pusheo Mateo (o cualquier otro dev). Trabajas con
+codigo fresco.
+
+DESPUES creas una branch nueva para lo que vas a hacer:
+
+  git checkout -b feat/agregar-campo-X
+
+Convencion de nombres:
+  feat/<algo>   → funcionalidad nueva
+  fix/<algo>    → arreglar un bug
+  chore/<algo>  → refactor, docs, deps
+
+3.2) Levantar el server local
+-----------------------------
+
+DOS terminales en VS Code:
+
+  Terminal 1: pnpm back:dev
+  Terminal 2: pnpm front:dev
+
+VS Code tiene una funcion para abrir 2 terminales facil: click el + en la
+parte de arriba de la terminal, te abre una nueva. O Ctrl+Shift+5 para
+split.
+
+
+3.3) Hacer cambios
+------------------
+
+Editas los archivos en VS Code. Tanto back como front tienen HOT RELOAD,
+o sea: guardas un archivo y se recarga solo. No tenes que reiniciar.
+
+EXCEPCION: si tocas un archivo de schema de DB (apps/back/src/db/schema/),
+tenes que regenerar la migracion:
+
+  pnpm --filter @lab/back db:generate
+
+
+3.4) Antes de commitear: verificar
+----------------------------------
+
+  pnpm typecheck      (chequea tipos en los 3 workspaces)
+  pnpm lint           (chequea formato con biome)
+
+Si hay errores los corregis ANTES de commitear. Sino el PR no va a poder
+mergearse.
+
+
+3.5) Commit + push + PR
+-----------------------
+
+  git add .
+  git commit -m "feat(paciente): agregar campo telefono secundario"
+  git push -u origin feat/agregar-campo-X
+
+Despues entras a:
+  https://github.com/MateoGaviraghi/lab-bioquimico-platform
+
+GitHub te muestra un boton verde "Compare & pull request". Click ahi,
+escribis un titulo + descripcion corta, "Create pull request".
+
+Asignas a Mateo como reviewer. El mira el codigo, te aprueba o pide
+cambios. Cuando aprueba, click "Merge pull request".
+
+DESPUES DE MERGEAR:
+  - Railway redeploya el back en ~2 min (automatico)
+  - Vercel redeploya el front en ~1 min (automatico)
+  - NO TENES QUE HACER NADA mas. Sale a produccion solo.
+
+Borrar la branch despues del merge (boton aparece automatico).
+
+
+================================================================================
+4. CASOS TIPICOS
+================================================================================
+
+4.1) Agregar un campo a un formulario
+-------------------------------------
+
+Ejemplo: cliente pide agregar "obra social secundaria" al form de paciente.
+
+PASO 1 - Schema en shared:
+  Edita: packages/shared/src/validators/patients.ts
+  Agrega:    secondaryInsurerId: idSchema.optional()
+
+PASO 2 - Schema de DB:
+  Edita: apps/back/src/db/schema/patient.ts
+  Agrega:    secondaryInsurerId: bigint('secondary_insurer_id', ...)
+  Corre:     pnpm --filter @lab/back db:generate
+
+PASO 3 - Query del back:
+  Edita: apps/back/src/db/queries/patients.ts
+  Agrega el campo en el INSERT/UPDATE.
+
+PASO 4 - UI del front:
+  Edita: apps/front/components/domain/patient-form.tsx
+  Agrega un nuevo <FormField> con el input.
+
+PASO 5 - Verifica y commit:
+  pnpm typecheck
+  git add .
+  git commit -m "feat(patient): add secondaryInsurerId field"
+  git push -u origin feat/patient-secondary-insurer
+
+UN SOLO PR para los 4 cambios. Esa es la gracia del monorepo: no tenes
+que coordinar versiones entre repos.
+
+
+4.2) Trabajar en paralelo con otro dev
+--------------------------------------
+
+Cada uno en su branch, no hay problema. GitHub avisa si hay conflictos
+al intentar mergear el segundo PR.
+
+Si tu PR tiene conflictos:
+
+  git checkout feat/mi-branch
+  git fetch
+  git rebase origin/main
+  # Si hay conflictos, VS Code te marca las lineas. Resolves a mano.
+  git add .
+  git rebase --continue
+  git push -f
+
+El "-f" es push forzoso y SOLO se usa en TU branch propia, NUNCA en main.
+
+
+4.3) Si rompes algo en produccion
+---------------------------------
+
+Volves al commit anterior:
+
+  git checkout main
+  git pull
+  git log --oneline -5            (busca el commit que rompio)
+  git revert <hash-del-commit>    (crea un commit que deshace)
+  git push origin main
+
+Vercel y Railway redeployan con el codigo anterior en 2 min.
+
+
+================================================================================
+5. REGLAS NO NEGOCIABLES
+================================================================================
+
+(Estas las cumplis SI O SI. Sino el PR no se aprueba.)
+
+5.1) UI en español, codigo en ingles, docs en ingles.
+
+5.2) Plata = decimal.js, NUNCA "Number" o "+". Hay tests que fallan si
+     hacemos eso mal.
+
+5.3) Cada endpoint del back pasa por protectedProcedure o requireAction.
+     No hay excepciones (salvo /healthz que es publico).
+
+5.4) Schemas de Zod viven en packages/shared/. NUNCA dupliques un schema
+     entre back y front.
+
+5.5) Si tocas el schema de DB (apps/back/src/db/schema/), el PR lleva
+     label "db-migration" en GitHub.
+
+5.6) No pushees directo a main. Siempre branch + PR + review.
+
+5.7) Mensajes de commit en ingles, con prefijo:
+       feat:    nueva funcionalidad
+       fix:     arreglo de bug
+       chore:   refactor/docs/deps
+       docs:    solo documentacion
+       test:    solo tests
+
+5.8) NUNCA commitees los archivos .env. Ya estan en .gitignore.
+     Si llegaras a hacerlo: avisame ya mismo, hay que rotar las claves.
+
+
+================================================================================
+6. ERRORES COMUNES Y SOLUCIONES
+================================================================================
+
+ERROR: "Cannot find module 'tsx' / 'next' / etc"
+SOLUCION: pnpm install (los node_modules se rompen a veces)
+
+ERROR: "ERR_PNPM_OUTDATED_LOCKFILE"
+SOLUCION: pnpm install --no-frozen-lockfile
+
+ERROR: pnpm install no termina o tira RAM
+SOLUCION: borra node_modules y reinstala:
+         rm -rf node_modules apps/*/node_modules packages/*/node_modules
+         pnpm install
+
+ERROR: "401 Unauthorized" cuando navegas en el front local
+SOLUCION: tu sesion expiro. Logout y login de nuevo en /login.
+
+ERROR: "CORS error" en la consola del browser
+SOLUCION: probablemente el CORS_ALLOWED_ORIGINS del .env del back no
+         incluye http://localhost:3000. Verifica.
+
+ERROR: "Error al cargar pacientes / Unable to transform response"
+SOLUCION: el back local no esta corriendo, o el NEXT_PUBLIC_API_URL del
+         front no apunta a http://localhost:4000.
+
+
+================================================================================
+7. DONDE BUSCAR INFO
+================================================================================
+
+  apps/back/docs/00-OVERVIEW.md     → que hace el sistema
+  apps/back/docs/01-CONTEXT.md      → contexto del negocio
+  apps/back/docs/02-STACK.md        → por que elegimos cada tecnologia (ADRs)
+  apps/back/docs/03-ARCHITECTURE.md → diagrama de arquitectura
+  apps/back/docs/04-DATA-MODEL.md   → tablas, relaciones, motor de pricing
+  apps/back/docs/05-API-CONTRACTS.md→ todos los endpoints de tRPC
+  apps/back/docs/06-UI-UX.md        → design system, pantallas
+  apps/back/docs/07-INFRASTRUCTURE.md → hosting, env vars, backups
+  apps/back/docs/08-SECURITY.md     → auth, RLS, threat model
+  apps/back/docs/09-RULES.md        → convenciones de codigo
+  apps/back/docs/10-MEMORY.md       → decisiones tomadas, gotchas
+  apps/back/docs/11-ROADMAP.md      → fases del proyecto
+  apps/back/docs/12-COLLABORATING.md → este documento pero mas tecnico
+
+Si dudas de algo: leelo PRIMERO antes de preguntar.
+Si despues seguis sin entender: preguntale a Mateo por chat.
+
+
+================================================================================
+8. CONTACTO
+================================================================================
+
+  Owner del proyecto:    Mateo Gaviraghi
+  Email:                 gaviraghimateo@gmail.com
+  GitHub:                @MateoGaviraghi
+
+================================================================================
+FIN
+================================================================================
