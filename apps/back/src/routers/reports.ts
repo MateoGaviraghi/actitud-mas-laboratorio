@@ -5,12 +5,15 @@ import { idSchema } from '@lab/shared/validators';
 
 import { getAdminClient } from '@/db/admin';
 import {
+  type OrderDetail,
   getOrderById,
   getOrderLines,
+  listEmittedOrderIds,
   markOrderEmitted,
   setOrderPdfPath,
 } from '@/db/queries/orders';
 import { getResultsByOrder } from '@/db/queries/results';
+import type { Db } from '@/db/client';
 import { renderInformePdf } from '@/pdf/render';
 import { requireAction, router } from '@/trpc/init';
 
@@ -19,6 +22,45 @@ const BUCKET = 'reports';
 function buildPdfPath(orderId: number, protocolNumber: number): string {
   const fileName = `${String(protocolNumber).padStart(8, '0')}.pdf`;
   return `${orderId}/${fileName}`;
+}
+
+/**
+ * Renders the informe PDF for an order, uploads it to Storage (overwriting
+ * any existing blob at the same path), and returns the storage path.
+ * Shared by `emit`, the self-healing branch of `signedUrl`, and the bulk
+ * `regenerateAll` admin flow.
+ */
+async function renderAndUploadOrderPdf(
+  db: Db,
+  signedBy: { name: string; role: 'admin' | 'recepcion' | 'bioquimico' },
+  order: OrderDetail,
+): Promise<string> {
+  const [lines, resultsRows] = await Promise.all([
+    getOrderLines(db, order.order.id),
+    getResultsByOrder(db, order.order.id),
+  ]);
+
+  const buffer = await renderInformePdf(db, {
+    order: order.order,
+    patient: order.patient,
+    insurer: order.insurer,
+    lines,
+    results: resultsRows,
+    signedBy,
+  });
+
+  const admin = getAdminClient();
+  const path = buildPdfPath(order.order.id, order.order.protocolNumber);
+  const { error: uploadErr } = await admin.storage
+    .from(BUCKET)
+    .upload(path, buffer, { contentType: 'application/pdf', upsert: true });
+  if (uploadErr) {
+    throw new TRPCError({
+      code: 'INTERNAL_SERVER_ERROR',
+      message: `No pudimos guardar el PDF: ${uploadErr.message}`,
+    });
+  }
+  return path;
 }
 
 export const reportsRouter = router({
@@ -54,26 +96,11 @@ export const reportsRouter = router({
         });
       }
 
-      const buffer = await renderInformePdf(ctx.db, {
-        order: order.order,
-        patient: order.patient,
-        insurer: order.insurer,
-        lines,
-        results: resultsRows,
-        signedBy: { name: ctx.session.email, role: ctx.session.role },
-      });
-
-      const admin = getAdminClient();
-      const path = buildPdfPath(order.order.id, order.order.protocolNumber);
-      const { error: uploadErr } = await admin.storage
-        .from(BUCKET)
-        .upload(path, buffer, { contentType: 'application/pdf', upsert: true });
-      if (uploadErr) {
-        throw new TRPCError({
-          code: 'INTERNAL_SERVER_ERROR',
-          message: `No pudimos guardar el PDF: ${uploadErr.message}`,
-        });
-      }
+      const path = await renderAndUploadOrderPdf(
+        ctx.db,
+        { name: ctx.session.email, role: ctx.session.role },
+        order,
+      );
 
       await markOrderEmitted(ctx.db, input.orderId, {
         pdfReportPath: path,
@@ -130,30 +157,11 @@ export const reportsRouter = router({
 
       // Regenerate. The order is already 'emitida' so it cleared the
       // measurable/measured validation at emit-time; we don't re-validate here.
-      const [lines, resultsRows] = await Promise.all([
-        getOrderLines(ctx.db, input.orderId),
-        getResultsByOrder(ctx.db, input.orderId),
-      ]);
-
-      const buffer = await renderInformePdf(ctx.db, {
-        order: order.order,
-        patient: order.patient,
-        insurer: order.insurer,
-        lines,
-        results: resultsRows,
-        signedBy: { name: ctx.session.email, role: ctx.session.role },
-      });
-
-      const path = buildPdfPath(order.order.id, order.order.protocolNumber);
-      const { error: uploadErr } = await admin.storage
-        .from(BUCKET)
-        .upload(path, buffer, { contentType: 'application/pdf', upsert: true });
-      if (uploadErr) {
-        throw new TRPCError({
-          code: 'INTERNAL_SERVER_ERROR',
-          message: `No pudimos regenerar el PDF: ${uploadErr.message}`,
-        });
-      }
+      const path = await renderAndUploadOrderPdf(
+        ctx.db,
+        { name: ctx.session.email, role: ctx.session.role },
+        order,
+      );
 
       if (path !== order.order.pdfReportPath) {
         await setOrderPdfPath(ctx.db, input.orderId, path);
@@ -174,4 +182,47 @@ export const reportsRouter = router({
         regenerated: true,
       };
     }),
+
+  /**
+   * Force regeneration of every emitted order's PDF. Triggered from the
+   * admin form when lab_config (header data, signing professional, CUIT,
+   * etc.) is edited and the admin chooses to back-propagate the new
+   * values to existing informes.
+   *
+   * Audit trail: `pdfReportIssuedAt` and `pdfReportSignedBy` stay frozen
+   * to the original emit. Only the stored PDF blob is overwritten.
+   *
+   * Returns counts so the front can surface a "X informes regenerados,
+   * Y con error" toast.
+   */
+  regenerateAll: requireAction('lab.update').mutation(async ({ ctx }) => {
+    const ids = await listEmittedOrderIds(ctx.db);
+    let regenerated = 0;
+    const failures: Array<{ orderId: number; error: string }> = [];
+
+    for (const orderId of ids) {
+      try {
+        const order = await getOrderById(ctx.db, orderId);
+        if (!order) continue;
+        const path = await renderAndUploadOrderPdf(
+          ctx.db,
+          { name: ctx.session.email, role: ctx.session.role },
+          order,
+        );
+        if (path !== order.order.pdfReportPath) {
+          await setOrderPdfPath(ctx.db, orderId, path);
+        }
+        regenerated += 1;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        failures.push({ orderId, error: message });
+      }
+    }
+
+    return {
+      total: ids.length,
+      regenerated,
+      failures,
+    };
+  }),
 });

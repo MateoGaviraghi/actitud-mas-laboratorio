@@ -29,6 +29,7 @@ export function LabConfigForm({ defaults }: { defaults: Defaults }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingPayload, setPendingPayload] = useState<Defaults | null>(null);
+  const [regenerateExisting, setRegenerateExisting] = useState(false);
 
   function onSubmit(formData: FormData) {
     setErrors({});
@@ -66,6 +67,7 @@ export function LabConfigForm({ defaults }: { defaults: Defaults }) {
     }
 
     setPendingPayload(payload);
+    setRegenerateExisting(false);
     setConfirmOpen(true);
   }
 
@@ -77,10 +79,39 @@ export function LabConfigForm({ defaults }: { defaults: Defaults }) {
         const { data } = await supabase.auth.getSession();
         const trpc = getTrpc(data.session?.access_token ?? null);
         // biome-ignore lint/suspicious/noExplicitAny: vanilla client typing pending
-        await (trpc as any).labConfig.update.mutate(pendingPayload);
-        toast.success('Datos del laboratorio actualizados');
+        const api = trpc as any;
+
+        // 1) Save the lab config update.
+        await api.labConfig.update.mutate(pendingPayload);
+
+        // 2) If the admin opted in, regenerate every emitted PDF so they
+        //    reflect the new lab data. This can take a while if there are
+        //    many orders; the user already acknowledged that.
+        if (regenerateExisting) {
+          toast.info('Regenerando informes emitidos… esto puede tardar.');
+          const res = (await api.reports.regenerateAll.mutate()) as {
+            total: number;
+            regenerated: number;
+            failures: Array<{ orderId: number; error: string }>;
+          };
+          if (res.failures.length > 0) {
+            toast.warning(
+              `Regenerados ${res.regenerated} de ${res.total} informes. ${res.failures.length} con error.`,
+            );
+          } else {
+            toast.success(
+              `Datos actualizados y ${res.regenerated} informe${
+                res.regenerated === 1 ? '' : 's'
+              } regenerado${res.regenerated === 1 ? '' : 's'}.`,
+            );
+          }
+        } else {
+          toast.success('Datos del laboratorio actualizados.');
+        }
+
         setConfirmOpen(false);
         setPendingPayload(null);
+        setRegenerateExisting(false);
         router.refresh();
       } catch (err) {
         const e = err as { message?: string; data?: { zodError?: Record<string, string[]> } };
@@ -214,22 +245,41 @@ export function LabConfigForm({ defaults }: { defaults: Defaults }) {
         }}
         title="Confirmar cambios en los datos del laboratorio"
         description={
-          <div className="space-y-2">
+          <div className="space-y-3">
             <p>
-              Estás por modificar los datos que figuran en el <strong>encabezado del informe</strong>{' '}
-              y en la <strong>firma del profesional</strong>.
-            </p>
-            <p>
-              Los cambios se aplican a <strong>todos los informes que se emitan a partir de ahora</strong>.
-              Los informes ya emitidos no se modifican.
+              Estás por modificar los datos que figuran en el{' '}
+              <strong>encabezado del informe</strong> y en la{' '}
+              <strong>firma del profesional</strong>.
             </p>
             <p className="text-[var(--color-fg-muted)] text-xs">
-              ¿Querés guardar estos cambios?
+              Por defecto, los informes ya emitidos no se modifican (quedan congelados con
+              los datos del momento de emisión). Si querés que los datos nuevos se reflejen
+              también en los informes anteriores, activá la opción de abajo.
             </p>
+
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-[var(--color-warning)]/15 bg-[var(--color-warning-soft)] p-3">
+              <input
+                type="checkbox"
+                checked={regenerateExisting}
+                onChange={(e) => setRegenerateExisting(e.target.checked)}
+                disabled={pending}
+                className="mt-0.5 h-4 w-4 rounded border-[var(--color-border-strong)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
+              />
+              <span className="flex-1 text-sm">
+                <span className="font-medium text-[var(--color-fg)]">
+                  Regenerar también los informes ya emitidos
+                </span>
+                <span className="mt-0.5 block text-[var(--color-fg-muted)] text-xs">
+                  Se reemplazan los PDFs guardados con versiones nuevas que reflejan
+                  los datos actualizados. La fecha de emisión y quién firmó originalmente
+                  no se modifican. Puede tardar varios segundos si hay muchas órdenes.
+                </span>
+              </span>
+            </label>
           </div>
         }
-        confirmLabel="Sí, guardar cambios"
-        cancelLabel="No, revisar"
+        confirmLabel={regenerateExisting ? 'Guardar y regenerar' : 'Sí, guardar cambios'}
+        cancelLabel="Cancelar"
         tone="warning"
         loading={pending}
         onConfirm={doSave}

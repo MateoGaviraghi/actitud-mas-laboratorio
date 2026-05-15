@@ -273,6 +273,20 @@ export async function setOrderPdfPath(db: Db, id: number, path: string): Promise
     .where(eq(order.id, id));
 }
 
+/**
+ * List the IDs of all orders whose PDF has been emitted. Used by the
+ * "regenerate all reports" admin flow that runs after a lab-config change
+ * propagates to past informes.
+ */
+export async function listEmittedOrderIds(db: Db): Promise<number[]> {
+  const rows = await db
+    .select({ id: order.id })
+    .from(order)
+    .where(eq(order.status, 'emitida'))
+    .orderBy(desc(order.orderDate));
+  return rows.map((r) => r.id);
+}
+
 export async function markOrderResultsLoaded(db: Db, id: number): Promise<Order> {
   const [row] = await db
     .update(order)
