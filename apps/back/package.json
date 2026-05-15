@@ -1,5 +1,5 @@
 {
-  "name": "@actitud/back",
+  "name": "@lab/back",
   "version": "0.0.1",
   "private": true,
   "description": "Lab Bioquímico — API server (Hono + tRPC + Drizzle).",

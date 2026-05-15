@@ -1,4 +1,4 @@
-# @actitud/front
+# @lab/front
 
 Frontend (admin UI) del laboratorio Actitud+. Workspace dentro del monorepo [`actitud-mas-laboratorio`](../../).
 
@@ -16,10 +16,10 @@ Desde la **raíz del monorepo**:
 
 ```bash
 pnpm front:dev                       # http://localhost:3000
-pnpm --filter @actitud/front build
-pnpm --filter @actitud/front start
-pnpm --filter @actitud/front typecheck
-pnpm --filter @actitud/front lint
+pnpm --filter @lab/front build
+pnpm --filter @lab/front start
+pnpm --filter @lab/front typecheck
+pnpm --filter @lab/front lint
 ```
 
 O desde `apps/front/`:

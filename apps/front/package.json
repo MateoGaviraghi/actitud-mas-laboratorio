@@ -1,5 +1,5 @@
 {
-  "name": "@actitud/front",
+  "name": "@lab/front",
   "version": "0.0.1",
   "private": true,
   "description": "Lab Bioquímico — admin UI (Next.js 15).",

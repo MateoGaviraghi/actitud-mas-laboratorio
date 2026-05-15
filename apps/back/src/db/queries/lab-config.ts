@@ -23,6 +23,8 @@ export type UpdateLabConfigInput = {
   email?: string | undefined;
   signingProfessionalName: string;
   signingProfessionalMp: string;
+  logoUrl?: string | undefined;
+  shortName?: string | undefined;
 };
 
 /**
@@ -42,6 +44,8 @@ export async function updateLabConfig(db: Db, input: UpdateLabConfigInput): Prom
     email: input.email ?? null,
     signingProfessionalName: input.signingProfessionalName,
     signingProfessionalMp: input.signingProfessionalMp,
+    logoUrl: input.logoUrl ?? null,
+    shortName: input.shortName ?? null,
     updatedAt: new Date(),
   };
 

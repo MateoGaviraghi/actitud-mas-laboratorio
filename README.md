@@ -22,8 +22,8 @@ pnpm install
 Después configurás los `.env` (ver `apps/back/.env.example` y `apps/front/.env.example`) y corrés:
 
 ```bash
-pnpm --filter @actitud/back dev      # API en http://localhost:4000
-pnpm --filter @actitud/front dev     # UI en http://localhost:3000
+pnpm --filter @lab/back dev      # API en http://localhost:4000
+pnpm --filter @lab/front dev     # UI en http://localhost:3000
 ```
 
 ## Para devs nuevos
@@ -40,8 +40,8 @@ Leé **[`apps/back/docs/12-COLLABORATING.md`](./apps/back/docs/12-COLLABORATING.
 
 ```bash
 # Desarrollo (cada uno en su terminal)
-pnpm --filter @actitud/back dev
-pnpm --filter @actitud/front dev
+pnpm --filter @lab/back dev
+pnpm --filter @lab/front dev
 
 # Build de todo
 pnpm -r build

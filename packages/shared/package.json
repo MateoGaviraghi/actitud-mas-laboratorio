@@ -2,7 +2,7 @@
   "name": "@lab/shared",
   "version": "0.1.1",
   "private": true,
-  "description": "Shared Zod schemas, TypeScript types, and constants for @actitud/back and @actitud/front.",
+  "description": "Shared Zod schemas, TypeScript types, and constants for @lab/back and @lab/front.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

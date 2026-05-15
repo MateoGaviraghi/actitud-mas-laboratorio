@@ -26,6 +26,8 @@ export default async function AdminLabConfigPage() {
     email: string | null;
     signingProfessionalName: string;
     signingProfessionalMp: string;
+    logoUrl: string | null;
+    shortName: string | null;
   } | null;
 
   return (
@@ -56,6 +58,8 @@ export default async function AdminLabConfigPage() {
             email: current?.email ?? '',
             signingProfessionalName: current?.signingProfessionalName ?? '',
             signingProfessionalMp: current?.signingProfessionalMp ?? '',
+            logoUrl: current?.logoUrl ?? '',
+            shortName: current?.shortName ?? '',
           }}
         />
       </section>

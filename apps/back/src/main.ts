@@ -15,7 +15,7 @@ const port = env.PORT;
 
 serve({ fetch: app.fetch, port }, (info) => {
   // biome-ignore lint/suspicious/noConsoleLog: server startup log
-  console.log(`@actitud/back listening on http://localhost:${info.port}`);
+  console.log(`@lab/back listening on http://localhost:${info.port}`);
 });
 
 export type { AppRouter } from './app.js';

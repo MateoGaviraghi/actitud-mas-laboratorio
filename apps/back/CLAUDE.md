@@ -1,10 +1,10 @@
-# CLAUDE.md — Builder Agent Instructions (@actitud/back)
+# CLAUDE.md — Builder Agent Instructions (@lab/back)
 
 > Compact pointer to the spec. Read this first; consult the numbered docs as needed.
 
 ## Project
 
-**Lab Bioquímico Actitud+** — web-based clinical laboratory management system for a new lab in Santa Fe, Argentina. NBU-based pricing, IAPOS + private workflows, signed PDF reports.
+**Lab Bioquímico Platform** — web-based clinical laboratory management system for clinical labs in Argentina. NBU-based pricing, IAPOS + private workflows, signed PDF reports. The system is **multi-tenant ready**: every lab-specific value (legal name, CUIT, address, logo, signing professional) lives in `lab_config` and is editable from `/admin/config-lab`. To stand up a new lab, fork this repo (or "Use this template" on GitHub), create a fresh Supabase project + Vercel + Railway, and edit `lab_config` with the new client's data. No code changes needed.
 
 ## Repository Layout (monorepo)
 
@@ -20,8 +20,8 @@ actitud-mas-laboratorio/
 ```
 
 Dependency direction:
-- `@actitud/back` and `@actitud/front` both depend on `@lab/shared` (the package in `packages/shared`) via **pnpm workspace protocol** (`workspace:*`).
-- `@actitud/front` calls `@actitud/back` over HTTP/tRPC.
+- `@lab/back` and `@lab/front` both depend on `@lab/shared` (the package in `packages/shared`) via **pnpm workspace protocol** (`workspace:*`).
+- `@lab/front` calls `@lab/back` over HTTP/tRPC.
 - `@lab/shared` depends on no one.
 
 See [`docs/02-STACK.md`](./docs/02-STACK.md) ADR-011 for the original rationale (the project started as three repos and was merged into a monorepo).
