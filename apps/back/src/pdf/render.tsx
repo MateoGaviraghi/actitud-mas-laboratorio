@@ -84,7 +84,9 @@ export async function renderInformePdf(db: Db, input: RenderInformeInput): Promi
   const lab = await getLabConfig(db);
   if (!lab) throw new Error('lab_config row not found.');
 
-  const logoSrc = loadLogo();
+  // Logo precedence: lab_config.logo_url (admin-managed) → bundled fallback.
+  // @react-pdf supports remote URLs as `src` directly, so we pass it through.
+  const logoSrc = lab.logoUrl || loadLogo();
   const resultsByLineId = new Map(input.results.map((r) => [r.line.id, r.result]));
 
   const data: InformeData = {

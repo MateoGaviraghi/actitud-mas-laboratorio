@@ -21,6 +21,8 @@ type Defaults = {
   email: string;
   signingProfessionalName: string;
   signingProfessionalMp: string;
+  logoUrl: string;
+  shortName: string;
 };
 
 export function LabConfigForm({ defaults }: { defaults: Defaults }) {
@@ -43,6 +45,8 @@ export function LabConfigForm({ defaults }: { defaults: Defaults }) {
       email: String(formData.get('email') ?? '').trim(),
       signingProfessionalName: String(formData.get('signingProfessionalName') ?? '').trim(),
       signingProfessionalMp: String(formData.get('signingProfessionalMp') ?? '').trim(),
+      logoUrl: String(formData.get('logoUrl') ?? '').trim(),
+      shortName: String(formData.get('shortName') ?? '').trim(),
     };
 
     // Quick required-field check before opening the confirmation dialog,
@@ -134,6 +138,33 @@ export function LabConfigForm({ defaults }: { defaults: Defaults }) {
     <>
       <form action={onSubmit} className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div className="md:col-span-2">
+          <h3 className="font-semibold text-[var(--color-fg)] text-sm">Marca del laboratorio</h3>
+          <p className="text-[var(--color-fg-muted)] text-xs">
+            Logo y nombre corto que se muestran en el sidebar y en el PDF.
+          </p>
+        </div>
+
+        <FormField label="Nombre corto" htmlFor="shortName" error={errors.shortName}>
+          <Input
+            id="shortName"
+            name="shortName"
+            defaultValue={defaults.shortName}
+            placeholder="Ej: Actitud+, BioLab, San Pedro"
+            maxLength={40}
+          />
+        </FormField>
+
+        <FormField label="URL del logo" htmlFor="logoUrl" error={errors.logoUrl}>
+          <Input
+            id="logoUrl"
+            name="logoUrl"
+            type="url"
+            defaultValue={defaults.logoUrl}
+            placeholder="https://..."
+          />
+        </FormField>
+
+        <div className="mt-2 md:col-span-2">
           <h3 className="font-semibold text-[var(--color-fg)] text-sm">Identificación legal</h3>
           <p className="text-[var(--color-fg-muted)] text-xs">
             Aparece en el encabezado del informe.

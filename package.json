@@ -10,8 +10,8 @@
     "pnpm": ">=9.0.0"
   },
   "scripts": {
-    "back:dev": "pnpm --filter @actitud/back dev",
-    "front:dev": "pnpm --filter @actitud/front dev",
+    "back:dev": "pnpm --filter @lab/back dev",
+    "front:dev": "pnpm --filter @lab/front dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",

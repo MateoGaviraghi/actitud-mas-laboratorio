@@ -29,6 +29,8 @@ export const labConfigRouter = router({
         email: input.email || undefined,
         signingProfessionalName: input.signingProfessionalName,
         signingProfessionalMp: input.signingProfessionalMp,
+        logoUrl: input.logoUrl || undefined,
+        shortName: input.shortName || undefined,
       });
     }),
 });

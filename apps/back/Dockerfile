@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# Monorepo Dockerfile for @actitud/back.
+# Monorepo Dockerfile for @lab/back.
 #
 # IMPORTANT: Build context MUST be the repo root (not apps/back/) so pnpm
 # can see the workspace and resolve @lab/shared from packages/shared.
@@ -24,7 +24,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/back/package.json apps/back/
 COPY apps/front/package.json apps/front/
 COPY packages/shared/package.json packages/shared/
-RUN pnpm install --frozen-lockfile --filter @actitud/back... --filter @lab/shared
+RUN pnpm install --frozen-lockfile --filter @lab/back... --filter @lab/shared
 
 # -------- build --------
 FROM base AS build
@@ -33,7 +33,7 @@ COPY --from=deps /workspace/apps/back/node_modules ./apps/back/node_modules
 COPY --from=deps /workspace/packages/shared/node_modules ./packages/shared/node_modules
 COPY . .
 RUN pnpm --filter @lab/shared build
-RUN pnpm --filter @actitud/back build
+RUN pnpm --filter @lab/back build
 
 # -------- runtime --------
 FROM node:22-alpine AS runtime

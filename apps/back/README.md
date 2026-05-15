@@ -1,4 +1,4 @@
-# @actitud/back
+# @lab/back
 
 Backend (API server) del laboratorio Actitud+. Workspace dentro del monorepo [`actitud-mas-laboratorio`](../../).
 
@@ -16,13 +16,13 @@ Desde la **raíz del monorepo**:
 
 ```bash
 pnpm back:dev                       # tsx watch → http://localhost:4000
-pnpm --filter @actitud/back build   # tsc → dist/
-pnpm --filter @actitud/back start   # node dist/main.js
-pnpm --filter @actitud/back typecheck
-pnpm --filter @actitud/back test
-pnpm --filter @actitud/back db:generate    # drizzle-kit generate
-pnpm --filter @actitud/back db:push
-pnpm --filter @actitud/back db:studio
+pnpm --filter @lab/back build   # tsc → dist/
+pnpm --filter @lab/back start   # node dist/main.js
+pnpm --filter @lab/back typecheck
+pnpm --filter @lab/back test
+pnpm --filter @lab/back db:generate    # drizzle-kit generate
+pnpm --filter @lab/back db:push
+pnpm --filter @lab/back db:studio
 ```
 
 O desde `apps/back/`:

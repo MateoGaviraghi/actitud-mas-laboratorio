@@ -18,6 +18,17 @@ export const labConfig = pgTable('lab_config', {
   signingProfessionalName: text('signing_professional_name').notNull(),
   signingProfessionalMp: text('signing_professional_mp').notNull(),
   signingSignaturePath: text('signing_signature_path'),
+  /**
+   * Public URL of the lab's logo image. Used by the front sidebar and
+   * the PDF header. Optional — if null, the front falls back to a
+   * generic placeholder and the PDF renders without a logo.
+   */
+  logoUrl: text('logo_url'),
+  /**
+   * Short display label shown in the sidebar below the logo. Optional —
+   * if null the front falls back to legalName.
+   */
+  shortName: text('short_name'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

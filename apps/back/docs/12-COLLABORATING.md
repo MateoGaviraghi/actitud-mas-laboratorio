@@ -118,8 +118,8 @@ pnpm front:dev         # UI en http://localhost:3000
 
 O equivalente:
 ```bash
-pnpm --filter @actitud/back dev
-pnpm --filter @actitud/front dev
+pnpm --filter @lab/back dev
+pnpm --filter @lab/front dev
 ```
 
 ---
@@ -183,7 +183,7 @@ git checkout -b feat/patient-secondary-insurer
 
 # 2. Back: DB + query
 # Editás apps/back/src/db/schema/patient.ts (nueva columna)
-pnpm --filter @actitud/back db:generate    # Drizzle genera la migration SQL
+pnpm --filter @lab/back db:generate    # Drizzle genera la migration SQL
 # Editás apps/back/src/db/queries/patients.ts (insertar el campo)
 
 # 3. Front: UI

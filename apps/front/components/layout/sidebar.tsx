@@ -10,13 +10,20 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { cn } from '@/lib/cn';
 
 import type { AppRole } from '@/lib/auth/session';
+
+type Branding = {
+  legalName: string;
+  shortName: string | null;
+  city: string;
+  province: string;
+  logoUrl: string | null;
+};
 
 type NavItem = { href: string; label: string; icon: typeof Home };
 
@@ -32,25 +39,28 @@ const PRIMARY: NavItem[] = [
 
 const ADMIN: NavItem[] = [{ href: '/admin', label: 'Administración', icon: Settings }];
 
-export function Sidebar({ userRole }: { userRole: AppRole }) {
+export function Sidebar({ userRole, branding }: { userRole: AppRole; branding: Branding }) {
   const pathname = usePathname();
+  const displayName = branding.shortName || branding.legalName;
+  const logoSrc = branding.logoUrl || '/lab-logo.jpg';
 
   return (
     <aside className="hidden w-60 shrink-0 flex-col border-[var(--color-border)] border-r bg-[var(--color-bg-elevated)] md:flex">
       <div className="flex h-14 items-center gap-2.5 border-[var(--color-border)] border-b px-5">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--color-border)] bg-white">
-          <Image
-            src="/lab-logo.jpg"
-            alt="Actitud+"
+          {/* biome-ignore lint/performance/noImgElement: branding URL is user-provided, not bundled */}
+          <img
+            src={logoSrc}
+            alt={displayName}
             width={32}
             height={32}
             className="h-full w-full object-contain"
           />
         </div>
-        <div className="leading-tight">
-          <p className="font-semibold text-[var(--color-fg)] text-sm">Actitud+</p>
-          <p className="text-[10px] text-[var(--color-fg-subtle)] uppercase tracking-wide">
-            Laboratorio · Santa Fe
+        <div className="min-w-0 leading-tight">
+          <p className="truncate font-semibold text-[var(--color-fg)] text-sm">{displayName}</p>
+          <p className="truncate text-[10px] text-[var(--color-fg-subtle)] uppercase tracking-wide">
+            Laboratorio · {branding.city}
           </p>
         </div>
       </div>
